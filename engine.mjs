@@ -15,7 +15,7 @@ function prepare(c){
  for(const r of group(c.M15,H))if(r[5]===4)hours.set(r[0],r)
  return [...hours.values()].sort((a,b)=>a[0]-b[0])
 }
-const names={S1:'Supply & Demand',S2:'Liquidity Sweep',S3:'Breakout & Retest',S4:'Asian Range',S5:'ICT Sweep + FVG',S6:'Trend Pullback'}
+const names={S1:'Supply & Demand',S2:'Liquidity Sweep',S3:'Breakout & Retest',S4:'Asian Range',S5:'ICT Sweep + FVG',S6:'Trend Pullback',S7:'Previous Day High/Low',S8:'Volume Profile'}
 function patterns(a,t,start,atr){
  const bar=a.at(-1),out=[]
  if(!bar||bar[0]!==t-H||bar[0]<start||!atr)return out
@@ -79,7 +79,42 @@ function ict(hours,bars,t,start,expiry){
   return {strategyId:'S5',strategy:names.S5,t,base:sweep[0],entry,sl,tp,s,cost,risk,expiry}
  }
 }
-function scan(hours,t,start,expiry){
+export function previousStart(start){
+ let d=day(start)-D
+ while(!workday(d))d-=D
+ return opening(d)
+}
+export function references(c,start,hours=prepare(c)){
+ const from=previousStart(start),rows=hours.filter(r=>r[0]>=from&&r[0]<from+23*H)
+ const pd=rows.length===23&&rows.every((r,i)=>r[0]===from+i*H)?rows:null
+ const p=c.profiles?.[from]
+ const profile=p?.from===from&&p.hours===23&&p.ticks>0&&[p.PDVAL,p.PDPOC,p.PDVAH].every(Number.isFinite)
+  &&p.PDVAL<p.PDPOC&&p.PDPOC<p.PDVAH?p:null
+ return {pd,profile,from}
+}
+function priorSetups(today,t,atr,{pd,profile}){
+ const bar=today.at(-1),out=[]
+ if(!bar||bar[0]!==t-H||!atr)return out
+ const [base,o,h,l,c]=bar,s=Math.sign(c-o),edge=s>0?l:h,buffer=Math.max(.1*atr,.6)
+ if(!s)return out
+ const reclaim=x=>s*(o-x)>=0&&s*(x-edge)>=buffer&&s*(c-x)>=buffer
+ if(pd){
+  const hi=high(pd),lo=low(pd),entry=s>0?lo:hi
+  if(reclaim(entry)&&Math.max(o,c)<hi&&Math.min(o,c)>lo&&
+     !today.slice(0,-1).some(r=>s>0?r[3]<lo:r[2]>hi))
+   out.push({code:'S7',s,entry,edge,base})
+ }
+ if(profile){
+  const {PDVAL:lo,PDVAH:hi,PDPOC:poc}=profile
+  const entry=s>0?lo:hi,outer=s>0?hi:lo
+  if(reclaim(entry)&&s*(poc-c)>0&&s*(outer-o)>0)
+   out.push({code:'S8',s,entry,edge,base,cap:poc,setup:'Rejection'})
+  else if(s*(o-outer)<=0&&s*(o-poc)>=0&&s*(c-outer)>=buffer&&Math.abs(c-o)>=.6*range(bar))
+   out.push({code:'S8',s,entry:outer,edge,base,setup:'Continuation'})
+ }
+ return out
+}
+function scan(hours,t,start,expiry,refs){
  const a=hours.filter(r=>r[0]+H<=t),today=a.filter(r=>r[0]>=start)
  const daily=group(a,D).filter(r=>r[0]<day(t)&&r[5]>=21).slice(-10)
  const b=group(a,4*H).filter(r=>r[5]===4&&r[0]+4*H<=t)
@@ -88,7 +123,7 @@ function scan(hours,t,start,expiry){
  const pd=daily.at(-1), adr=mean(daily.map(range)),atr=mean(a.slice(-14).map(range))
  const ctx={adr,atr,pd,bias:pd[4]===pd[1]?'Neutral':pd[4]>pd[1]?'Bullish':'Bearish'}
  const s=pd[4]>pd[1]?1:-1, price=a.at(-1)[4],plans=[]
- let reason='No fresh setup across the six strategies'
+ let reason='No fresh setup across the eight strategies'
  for(let i=b.length-1;pd[4]!==pd[1]&&i>=3&&i>=b.length-6;i--){
   const bar=b[i],prior=b.slice(i-3,i)
   if(s*(bar[4]-bar[1])<.55*range(bar)||s*(bar[4]-(s>0?high(prior):low(prior)))<=0)continue
@@ -100,7 +135,7 @@ function scan(hours,t,start,expiry){
   if(after.some(r=>s>0?r[3]<=base[1]:r[2]>=base[1])){reason='First touch already used';continue}
   qualify('S1',s,entry,edge,base[0])
  }
- function qualify(strategyId,s,entry,edge,base){
+ function qualify(strategyId,s,entry,edge,base,cap,setup){
   const dist=s*(price-entry)
   if(dist<=0||dist>Math.min(2.5*atr,.55*adr)){reason='Entry outside the intraday reach filter';return}
   const cost=.6,sl=round(edge-s*Math.max(.22*atr,2*cost)),risk=s*(entry-sl)+cost
@@ -110,9 +145,10 @@ function scan(hours,t,start,expiry){
   const space=Math.min(...[...pivots,pd[2],pd[3]].map(x=>s*(x-entry)).filter(x=>x>dist))
   const budget=Math.min(adr*1.1-s*(entry-(s>0?Math.min(entry,low(today)):Math.max(entry,high(today)))),atr*Math.sqrt((expiry-t)/H))
   if(s*(tp-entry)>Math.min(space-.1*atr,budget)){reason='Too little room for 2R before resistance, support or the range cap';return}
-  plans.push({strategyId,strategy:names[strategyId],entry,sl,tp,s,risk,cost,dist,t,base,expiry})
+  if(cap!=null&&s*(cap-tp)<.1*atr)return
+  plans.push({...(setup?{setup}:{}),strategyId,strategy:names[strategyId],entry,sl,tp,s,risk,cost,dist,t,base,expiry})
  }
- for(const x of [...patterns(a,t,start,atr),...trend(a,t,start)])qualify(x.code,x.s,round(x.entry),x.edge,x.base)
+ for(const x of [...patterns(a,t,start,atr),...trend(a,t,start),...priorSetups(today,t,atr,refs)])qualify(x.code,x.s,round(x.entry),x.edge,x.base,x.cap,x.setup)
  return {...ctx,reason,plans:plans.sort((x,y)=>x.dist-y.dist)}
 }
 const ny=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'})
@@ -121,11 +157,12 @@ function workday(t){return new Date(t).getUTCDay()<5}
 function session(c,start,until,find=scan){
  const expiry=start+23*H, records=new Map(),hours=prepare(c).filter(r=>r[0]>=start-18*D)
  const bars=new Map(c.M15.filter(r=>r[0]>=start&&r[0]<expiry).map(r=>[r[0],r]))
+ const refs=references(c,start,hours)
  let context={}
  for(let t=start;t<=Math.min(until,expiry);t+=Q){
   if(t===expiry)break
   if(t%H===0){
-   context=find(hours,t,start,expiry)
+   context=find(hours,t,start,expiry,refs)
    for(const p of context.plans||[]){
     const id=(p.strategyId||'S1')+'-'+p.base+'-'+(p.s>0?'BUY':'SELL')
     if(!records.has(id))records.set(id,{...p,id,state:'Pending'})
