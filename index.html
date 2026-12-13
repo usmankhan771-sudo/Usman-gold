@@ -1,3 +1,158 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>USMAN GOLD</title><style>
-*{box-sizing:border-box}body{margin:0;background:#10151c;color:#e9edf2;font:16px system-ui}main{max-width:900px;margin:auto;padding:20px}h1{color:#e5bc69;letter-spacing:2px}section{background:#1b2430;border:1px solid #35404d;border-radius:14px;padding:16px;margin:16px 0}button,select{background:#e5bc69;color:#161b22;border:0;border-radius:8px;padding:12px;font:inherit;margin:4px}small{color:#b5c0ce}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:7px;border-bottom:1px solid #35404d;text-align:right} .scroll{overflow:auto}#price{font-size:32px} </style><main><h1>USMAN GOLD</h1><small>XAUUSD · Dukascopy · UTC · Intraday only</small><section><div id="status" role="status">Waiting for first data snapshot</div><p id="price">—</p><div id="quote"></div><button id="refresh">Refresh snapshot</button><button id="copy">Copy all analysis</button></section><section><h2>Market map</h2><pre id="map">No verified data yet.</pre></section><section><h2>Candles</h2><select id="tf"></select><div class="scroll"><table><thead><tr><th>UTC</th><th>O</th><th>H</th><th>L</th><th>C</th><th>Vol</th></tr></thead><tbody id="rows"></tbody></table></div></section><section><h2>Liquidity candidates</h2><pre id="liq">Waiting for data.</pre><small>Historical highs/lows are candidate levels, not verified resting orders.</small></section><section><h2>Tick profile</h2><pre id="profile">Pending raw tick validation.</pre></section><small>Feed differs from XM. Snapshots are not streaming quotes. Check XM before execution. No automatic orders.</small></main><script>
-let data;const el=id=>document.getElementById(id);const frames=['MN','W1','D1','H4','H1','M15','M5'];for(const f of frames){let o=document.createElement('option');o.value=o.textContent=f;el('tf').append(o)}el('tf').value='H1';const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';function render(){el('rows').replaceChildren();for(const c of (data?.candles?.[el('tf').value]||[]).slice().reverse()){const tr=document.createElement('tr');for(const v of [new Date(c[0]).toISOString().slice(0,16).replace('T',' '),...c.slice(1,5).map(fmt),c[5]??'—']){const td=document.createElement('td');td.textContent=v;tr.append(td)}el('rows').append(tr)}}async function load(){try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Snapshot unavailable');data=await r.json();const age=Math.max(0,Math.round((Date.now()-data.quote[0])/60000));el('status').textContent='Quote time: '+new Date(data.quote[0]).toISOString()+' | '+age+' min old'+(age>15?' | STALE / market may be closed':'');el('price').textContent=fmt(data.quote[2]);el('quote').textContent='Bid '+fmt(data.quote[2])+' | Ask '+fmt(data.quote[1])+' | Spread '+fmt(data.quote[1]-data.quote[2]);for(const k of ['map','liq','profile'])el(k).textContent=JSON.stringify(data[k]??'Unavailable',null,2);render()}catch(e){el('status').textContent='Data unavailable: '+e.message+'; any previously displayed data is not refreshed.'}}el('refresh').onclick=load;el('tf').onchange=render;el('copy').onclick=async()=>{if(!data)return alert('No snapshot available');try{await navigator.clipboard.writeText(JSON.stringify(data,null,2));alert('Copied')}catch{alert('Clipboard unavailable')}};load();</script></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Usman Gold · Intraday</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1016;color:#ecf1f5;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1000px;margin:auto;padding:24px 16px 48px}header,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:24px}b{letter-spacing:2px}b,summary,#decision{color:#edc57d}button,select{font:inherit;font-weight:600;border:1px solid #3c4a56;border-radius:9px;color:inherit;background:#18232e;padding:9px 14px;cursor:pointer}button:first-child{background:#edc57d;color:#141820}section,details{background:#111b25;border:1px solid #263441;border-radius:15px;margin:12px 0;padding:19px}summary{cursor:pointer;font-weight:650}small,.muted,footer{color:#a9b9ca;font-size:13px}h1,h2,p{margin:5px 0}h1{font-size:32px}h2{font-size:18px}#decision{font-size:25px;font-weight:700}#chart{width:100%;height:185px;display:block;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.grid div{background:#0b131c;padding:11px;border-radius:9px}.grid strong{display:block;font-size:19px}#status{color:#edc57d}table{width:100%;font-size:13px;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #293743}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto;max-height:340px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8cbdb}footer{padding:10px}select{margin:10px 0} @media(max-width:580px){.grid{grid-template-columns:1fr 1fr}main{padding:16px 10px}section,details{padding:14px}button{font-size:14px}}
+</style>
+<main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
+<section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
+<canvas id="chart" aria-label="Last 48 completed 15-minute bid candles"></canvas><div class="line muted"><span>M15 · Completed bid candles</span><span id="span"></span></div></section>
+<section><div class="line"><small>DAILY PLAN · PAPER TEST</small><small>One first-touch limit</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><small>Scan hourly at 12:00 to 21:00 PKT. Cancel pending orders and exit by 01:00 PKT the following day.</small></section>
+<details><summary>Entry and exit rules</summary>
+<p>Use the last full UTC weekday’s direction, reconstructed from at least 21 hourly bars. Look for a completed H4 close beyond the preceding three H4 bars with a body of at least 55% of its range.</p>
+<p>Use the nearest untouched zone from the last opposite H1 candle at the base of the move. Enter halfway from its open to its outer wick. Skip distant levels and targets already passed. No M5 confirmation or market chase.</p>
+<p>Place the stop beyond the wick by the larger of 22% of the average 14-hour candle range or $1.20. Allow $0.60/oz for estimated costs. Require 2R after that allowance, with space before the next hourly pivot or previous day extreme and within the range and time estimates.</p>
+<p>Freeze the first qualifying plan. Cancel if target trades first. Check XM bid, ask, spread and major US news before using a level. News and broker fills are unverified. Keep cash risk fixed by adjusting size. Skip if minimum size risks too much.</p></details>
+<details open><summary>Session replay</summary><div class="scroll"><table><thead><tr><th>UTC day</th><th>Entry</th><th>SL</th><th>TP</th><th>Model outcome</th></tr></thead><tbody id="history"></tbody></table></div><small>Available completed sessions only. Dec 8–11, 2026 replay across archived snapshots found no qualifying orders. M15 bid touches simulate fills. SL takes priority within a bar. Same-bar entry and TP are ambiguous. No actual trades recorded.</small></details>
+<details><summary>Market map and liquidity candidates</summary><pre id="map"></pre><pre id="liq"></pre><small>Check period dates. Older provider levels can lag the reconstructed daily candles. Historical levels do not verify resting orders.</small></details>
+<details><summary>Candles · UTC · Latest 300 per frame</summary><select id="tf" aria-label="Timeframe"></select><div class="scroll"><table><thead><tr><th>UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+<details><summary>Tick profile</summary><pre id="profile"></pre></details>
+<footer>Dukascopy snapshots · Page checks for updates every minute while open. No streaming, broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script>
+const H=3600000,D=24*H,Q=H/4, day=t=>Math.floor(t/D)*D
+const high=a=>Math.max(...a.map(r=>r[2])),low=a=>Math.min(...a.map(r=>r[3]))
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,range=r=>r[2]-r[3],round=x=>Math.round(x*100)/100
+function group(a,ms){
+ const m=new Map()
+ for(const r of a){
+  const t=Math.floor(r[0]/ms)*ms
+  if(!m.has(t))m.set(t,[])
+  m.get(t).push(r)
+ }
+ return [...m].map(([t,b])=>[t,b[0][1],high(b),low(b),b.at(-1)[4],b.length])
+}
+function prepare(c){
+ const hours=new Map(c.H1.map(r=>[r[0],r]))
+ for(const r of group(c.M15,H))if(r[5]===4)hours.set(r[0],r)
+ return [...hours.values()].sort((a,b)=>a[0]-b[0])
+}
+function scan(hours,t){
+ const a=hours.filter(r=>r[0]+H<=t),today=a.filter(r=>r[0]>=day(t))
+ const daily=group(a,D).filter(r=>r[0]<day(t)&&r[5]>=21).slice(-10)
+ const b=group(a,4*H).filter(r=>r[5]===4&&r[0]+4*H<=t)
+ if(today.length!==(t-day(t))/H||daily.length<2||day(t)-daily.at(-1)[0]>3*D||b.length<9)return {reason:'Insufficient completed hours'}
+ if(daily.at(-1)[4]===daily.at(-1)[1])return {reason:'Neutral previous day'}
+ const pd=daily.at(-1), adr=mean(daily.map(range)),atr=mean(a.slice(-14).map(range))
+ const ctx={adr,atr,pd,bias:pd[4]>pd[1]?'Bullish':'Bearish'}
+ const s=pd[4]>pd[1]?1:-1, price=a.at(-1)[4],plans=[]
+ let reason='No fresh H4 break aligned with the previous day'
+ for(let i=b.length-1;i>=3&&i>=b.length-6;i--){
+  const bar=b[i],prior=b.slice(i-3,i)
+  if(s*(bar[4]-bar[1])<.55*range(bar)||s*(bar[4]-(s>0?high(prior):low(prior)))<=0)continue
+  const end=bar[0]+4*H
+  const base=a.filter(r=>r[0]>=end-8*H&&r[0]<end-H&&s*(r[4]-r[1])<0).at(-1)
+  if(!base)continue
+  const edge=s>0?base[3]:base[2],entry=round((base[1]+edge)/2)
+  const after=a.filter(r=>r[0]>=end)
+  if(after.some(r=>s>0?r[3]<=base[1]:r[2]>=base[1])){reason='First touch already used';continue}
+  const dist=s*(price-entry)
+  if(dist<=0||dist>Math.min(2.5*atr,.55*adr)){reason='Entry outside the intraday reach filter';continue}
+  const cost=.6,sl=round(edge-s*Math.max(.22*atr,2*cost)),risk=s*(entry-sl)+cost
+  const tp=round(entry+s*(2*risk+cost+.01))
+  if(s*(tp-price)<=0){reason="Target already passed";continue}
+  const pivots=a.slice(-48).filter((r,j,x)=>j&&j<x.length-1&&(s>0?r[2]>=Math.max(x[j-1][2],x[j+1][2]):r[3]<=Math.min(x[j-1][3],x[j+1][3]))).map(r=>s>0?r[2]:r[3])
+  const space=Math.min(...[...pivots,pd[2],pd[3]].map(x=>s*(x-entry)).filter(x=>x>dist))
+  const budget=Math.min(adr*1.1-s*(entry-(s>0?Math.min(entry,low(today)):Math.max(entry,high(today)))),atr*Math.sqrt(20-(t-day(t))/H))
+  if(s*(tp-entry)>Math.min(space-.1*atr,budget)){reason='Too little room for 2R before resistance, support or the range cap';continue}
+  plans.push({entry,sl,tp,s,risk,cost,dist,t,base:base[0],expiry:day(t)+20*H})
+ }
+ return {...ctx,reason,plan:plans.sort((x,y)=>x.dist-y.dist)[0]}
+}
+function session(c,start,until){
+ const hours=prepare(c),bars=c.M15.filter(r=>r[0]>=start+7*H&&r[0]+Q<=Math.min(until,start+20*H))
+ let result={reason:'Entry window opens at 12:00 PKT'},filled=false
+ for(let t=start+7*H;t<=Math.min(until,start+20*H);t+=Q){
+  if(t<start+17*H&&t%H===0&&!result.plan)result=scan(hours,t)
+  if(t===start+20*H||t+Q>until)break
+  const r=bars.find(x=>x[0]===t)
+  if(!r)return {reason:'Waiting for completed M15 history'}
+  const p=result.plan
+  if(!p)continue
+  const {s,entry,sl,tp}=p
+  const wasFilled=filled
+  if(!filled){
+   if(s>0?r[3]<=entry:r[2]>=entry)filled=true
+   else if(s>0?r[2]>=tp:r[3]<=tp)return {...result,state:'Cancelled before entry'}
+  }
+  if(filled){
+   if(s>0?r[3]<=sl:r[2]>=sl)return {...result,state:'SL'}
+   if(s>0?r[2]>=tp:r[3]<=tp)return {...result,state:wasFilled?'TP':'Ambiguous'}
+  }
+ }
+ if(!result.atr)return result
+ return {...result,state:until>=start+20*H?(filled?'Time exit':result.plan?'Expired':'No setup'):filled?'Touched':result.plan?'Pending':until>=start+17*H?'Window closed':'Scanning'}
+}
+const el=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—',pkt=t=>new Date(t+5*H).toISOString().slice(0,16).replace('T',' ')+' PKT'
+let data,analysis,busy=false
+function table(id,rows){
+ el(id).replaceChildren(...rows.map(row=>{const tr=document.createElement('tr');for(const v of row){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}))
+}
+function candles(){table('rows',data?.candles[el('tf').value].slice(-300).reverse().map(r=>[new Date(r[0]).toISOString().slice(0,16).replace('T',' '),...r.slice(1,5).map(fmt),fmt(r[5])])||[])}
+function chart(){
+ const canvas=el('chart'),w=canvas.clientWidth,h=185,x=canvas.getContext('2d')
+ canvas.width=w*2;canvas.height=h*2;x.scale(2,2)
+ if(!data)return
+ const a=data.candles.M15.slice(-48),hi=high(a),lo=low(a),step=(w-57)/a.length,y=p=>10+(hi-p)*165/(hi-lo||1)
+ x.font='11px system-ui'
+ for(let i=0;i<5;i++){const p=lo+(hi-lo)*i/4;x.fillStyle='#293744';x.fillRect(0,y(p),w-55,1);x.fillStyle='#adbdcc';x.fillText(fmt(p),w-50,y(p)+4)}
+ a.forEach(([,o,h,l,c],i)=>{const u=(i+.5)*step;x.fillStyle=c>=o?'#54d2ae':'#ef847b';x.fillRect(u,y(h),1,y(l)-y(h));x.fillRect(u-step*.32,Math.min(y(o),y(c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))})
+ el('span').textContent=pkt(a.at(-1)[0]+Q)
+}
+function show(){
+ const now=Date.now(),d=day(now),c=data.candles,[ts,ask,bid]=data.quote,age=now-ts,spread=ask-bid
+ const weekend=[0,6].includes(new Date(now).getUTCDay())
+ const last=c.M15.at(-1)[0]+Q
+ const block=weekend?'Weekend':age<0||age>Q||last>now||now-last>Q?'Stale snapshot':spread>.60?'Spread above allowance':''
+ el('price').textContent=fmt(bid)
+ el('quote').textContent='Bid  /  Ask '+fmt(ask)+'  ·  Spread '+fmt(spread)
+ el('status').textContent=(block||'Snapshot')+' · '+Math.floor(age/60000)+' min old'
+ el('stamp').textContent=pkt(ts)
+ let r=block?{reason:block+'. No active levels.'}:session(c,d,now)
+ let p=r.state==='Pending'?r.plan:null
+ if(p){
+  const tail=c.M5.filter(b=>b[0]>=last&&b[0]>=p.t)
+  const prices=[bid,ask,...tail.flatMap(b=>[b[2],b[3]])]
+  if(prices.some(v=>p.s*(v-p.entry)<=0||p.s*(v-p.tp)>=0)){r={reason:'Entry or target crossed since last M15 close. Verify manually.'};p=null}
+ }
+ el('decision').textContent=p?(p.s>0?'BUY LIMIT':'SELL LIMIT'):'NO TRADE'
+ el('why').textContent=p?'Qualified at '+pkt(p.t)+' · H1 base '+pkt(p.base):r.state&&r.state!=='Scanning'?'Model status · '+r.state+' / No new order':r.reason
+ el('levels').innerHTML=['Entry','Stop loss','Take profit','Net reward / risk'].map((v,i)=>'<div><small>'+v+'</small><strong>'+[fmt(p?.entry),fmt(p?.sl),fmt(p?.tp),p?'2.0 : 1':'—'][i]+'</strong></div>').join('')
+ el('context').textContent=r.bias?r.bias+' prior day · Average daily range '+fmt(r.adr)+' · H1 range '+fmt(r.atr)+(p?' · Estimated risk $'+fmt(p.risk)+'/oz':''):''
+ analysis={decision:el('decision').textContent,detail:el('why').textContent,activePlan:p}
+ const rows=[]
+ for(let t=day(c.M15[0][0]);t+20*H<=Math.min(now,last);t+=D){
+  if([0,6].includes(new Date(t).getUTCDay())||!c.M15.some(b=>b[0]===t+7*H))continue
+  const v=session(c,t,t+20*H),q=v.plan
+  rows.unshift([new Date(t).toISOString().slice(0,10),fmt(q?.entry),fmt(q?.sl),fmt(q?.tp),v.state||v.reason])
+ }
+ table('history',rows.length?rows:[['No complete session yet']])
+}
+async function load(){
+ if(busy)return
+ busy=true
+ try{
+  const response=await fetch('data.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  if(!response.ok)throw Error()
+  const v=await response.json()
+  if(!v.quote.slice(0,3).every(Number.isFinite)||v.quote[1]<v.quote[2]||!['H1','M15','M5'].every(k=>v.candles[k]?.length&&v.candles[k].every((b,i,a)=>b.length>=5&&b.slice(0,5).every(Number.isFinite)&&(!i||b[0]>a[i-1][0]))))throw Error()
+  data=v;show();chart();candles()
+  for(const k of ['map','liq','profile'])el(k).textContent=JSON.stringify(data[k],null,2)
+ }catch{
+  data=null;analysis=null;chart()
+  for(const k of ['levels','context','rows','quote','stamp','history','span','map','liq','profile'])el(k).replaceChildren()
+  el('price').textContent='—';el('decision').textContent='NO TRADE';el('status').textContent='Feed unavailable';el('why').textContent='Refresh to retry.'
+ }finally{busy=false}
+}
+for(const f of ['MN','W1','D1','H4','H1','M15','M5'])el('tf').add(new Option(f,f))
+el('tf').value='H1';el('tf').onchange=candles;el('refresh').onclick=load
+el('copy').onclick=async()=>{if(!data)return;show();try{await navigator.clipboard.writeText(JSON.stringify({analysis,...data},null,2));el('copy').textContent='Copied';setTimeout(()=>el('copy').textContent='Copy analysis',1800)}catch{alert('Clipboard unavailable')}}
+window.onresize=chart;document.onvisibilitychange=()=>{if(!document.hidden){if(data)show();load()}}
+setInterval(()=>{if(data)show()},10000);setInterval(load,60000);load()
+</script></html>
