@@ -5,18 +5,21 @@
 <main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
 <section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
 <canvas id="chart" aria-label="Last 48 completed 15-minute bid candles"></canvas><div class="line muted"><span>M15 · Completed bid candles</span><span id="span"></span></div></section>
-<section><div class="line"><small>INTRADAY LIMITS · PAPER TEST</small><small>23 hours · All qualifying zones</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><div id="more"></div><p id="hours"></p><small>Sunday to Thursday opens at 18:00 New York time. Exit and cancel pending orders by 17:00 New York time the next day. Check ChatGPT notifications for hourly alerts. Fast moves can be missed.</small></section>
-<details><summary>Entry and exit rules</summary>
-<p>Use the last full UTC weekday’s direction, reconstructed from at least 21 hourly bars. Look for a completed H4 close beyond the preceding three H4 bars with a body of at least 55% of its range.</p>
+<section><div class="line"><small>INTRADAY LIMITS · PAPER TEST</small><small>23 hours · 4 strategies</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><div id="more"></div><p id="hours"></p><small>Sunday to Thursday opens at 18:00 New York time. Exit and cancel pending orders by 17:00 New York time the next day. Check ChatGPT notifications for hourly alerts. Fast moves can be missed.</small></section>
+<details><summary>Four strategies and exit rules</summary>
+<h2>S1 · Supply &amp; Demand</h2><p>Use the last full UTC weekday’s direction, reconstructed from at least 21 hourly bars. Look for a completed H4 close beyond the preceding three H4 bars with a body of at least 55% of its range.</p>
 <p>Use the nearest untouched zone from the last opposite H1 candle at the base of the move. Enter halfway from its open to its outer wick. Skip distant levels and targets already passed. No M5 confirmation or market chase.</p>
-<p>Place the stop beyond the wick by the larger of 22% of the average 14-hour candle range or $1.20. Allow $0.60/oz for estimated costs. Require 2R after that allowance, with space before the next hourly pivot or previous day extreme and within the range and time estimates.</p>
-<p>Each distinct H1 zone qualifies once per session. Limit total exposure across overlapping positions. Cancel if target trades first. Check XM bid, ask, spread and major US news before using a level. News and broker fills are unverified. Keep cash risk fixed by adjusting size. Skip if minimum size risks too much.</p></details>
-<details open><summary>Session replay</summary><div class="scroll"><table><thead><tr><th>Open · PKT</th><th>Entry</th><th>SL</th><th>TP</th><th>Model outcome</th></tr></thead><tbody id="history"></tbody></table></div><small>Available completed sessions only.  M15 bid touches simulate fills. SL takes priority within a bar. Same-bar entry and TP are ambiguous. No actual trades recorded.</small></details>
+<h2>S2 · Liquidity Sweep</h2><p>When an hourly candle pierces the previous eight hours’ high or low and closes back inside in the reversal direction, wait for a return to that boundary.</p>
+<h2>S3 · Breakout &amp; Retest</h2><p>A strong H1 close beyond the previous eight hours’ range sets a limit at the broken boundary. The candle body must cover at least 60% of the range of that candle.</p>
+<h2>S4 · Asian Range</h2><p>Mark the high and low from 05:00 to 11:00 PKT. During 11:00–21:00 PKT, look for a first sweep of either edge and an hourly close back inside. Set the limit at the swept edge.</p>
+<h2>All strategies</h2><p>S2–S4 use the signal candle’s wick. Multiple labels at the same level can describe one opportunity. Avoid counting it twice.</p><p>Place the stop beyond the wick by the larger of 22% of the average 14-hour candle range or $1.20. Allow $0.60/oz for estimated costs. Require 2R after that allowance, with space before the next hourly pivot or previous day extreme and within the range and time estimates.</p>
+<p>Each strategy tracks its own setups. Limit total exposure across overlapping positions. Cancel if target trades first. Check XM bid, ask, spread and major US news before using a level. News and broker fills are unverified. Keep cash risk fixed by adjusting size. Skip if minimum size risks too much.</p></details>
+<details open><summary>Session replay</summary><div class="scroll"><table><thead><tr><th>Signal · PKT</th><th>Strategy</th><th>Entry</th><th>SL</th><th>TP</th><th>Model outcome</th></tr></thead><tbody id="history"></tbody></table></div><small>Available completed sessions only.  M15 bid touches simulate fills. SL takes priority within a bar. Same-bar entry and TP are ambiguous. No actual trades recorded.</small></details>
 <details><summary>Market map and liquidity candidates</summary><pre id="map"></pre><pre id="liq"></pre><small>Check period dates. Older provider levels can lag the reconstructed daily candles. Historical levels do not verify resting orders.</small></details>
 <details><summary>Candles · UTC · Latest 300 per frame</summary><select id="tf" aria-label="Timeframe"></select><div class="scroll"><table><thead><tr><th>UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="rows"></tbody></table></div></details>
 <details><summary>Tick profile</summary><pre id="profile"></pre></details>
 <footer>Dukascopy snapshots · Page checks for updates every minute while open. No streaming, broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script type="module">
-import {H,D,Q,day,high,low,opening,workday,session,signals} from './engine.js'
+import {H,D,Q,day,high,low,opening,workday,session,signals} from './engine.js?v=4'
 const el=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—',pkt=t=>new Date(t+5*H).toISOString().slice(0,16).replace('T',' ')+' PKT'
 let data,analysis,busy=false
 function table(id,rows){
@@ -44,16 +47,22 @@ function show(){
  el('quote').textContent='Bid  /  Ask '+fmt(ask)+'  ·  Spread '+fmt(spread)
  el('status').textContent=(block||'Snapshot')+' · '+Math.floor(age/60000)+' min old'
  el('stamp').textContent=pkt(ts)
- const p=r.active[0]
- el('more').replaceChildren(...r.active.slice(1).map(q=>{
+ const cards=new Map()
+ for(const q of r.active){
+  const key=[q.s,q.entry,q.sl,q.tp,q.expiry].join('/')
+  if(!cards.has(key))cards.set(key,{...q,labels:[]})
+  cards.get(key).labels.push(q.strategyId+' · '+q.strategy)
+ }
+ const [p,...others]=cards.values()
+ el('more').replaceChildren(...others.map(q=>{
   const box=document.createElement('section')
-  box.textContent=(q.s>0?'BUY LIMIT':'SELL LIMIT')+' · '+pkt(q.t)+' | Entry '+fmt(q.entry)+' | SL '+fmt(q.sl)+' | TP '+fmt(q.tp)+' | 2R'
+  box.textContent=q.labels.join(' + ')+' | '+(q.s>0?'BUY LIMIT':'SELL LIMIT')+' · '+pkt(q.t)+' | Entry '+fmt(q.entry)+' | SL '+fmt(q.sl)+' | TP '+fmt(q.tp)+' | 2R'
   return box
  }))
  el('decision').textContent=p?(p.s>0?'BUY LIMIT':'SELL LIMIT'):'NO TRADE'
- el('why').textContent=p?'Qualified at '+pkt(p.t)+' · H1 base '+pkt(p.base):block||r.reason||'Scanning'
+ el('why').textContent=p?p.labels.join(' + ')+' | Qualified '+pkt(p.t):block||r.reason||'Scanning'
  el('levels').innerHTML=['Entry','Stop loss','Take profit','Net reward / risk'].map((v,i)=>'<div><small>'+v+'</small><strong>'+[fmt(p?.entry),fmt(p?.sl),fmt(p?.tp),p?'2.0 : 1':'—'][i]+'</strong></div>').join('')
- el('context').textContent=r.bias?r.bias+' prior day · Average daily range '+fmt(r.adr)+' · H1 range '+fmt(r.atr)+(p?' · Estimated risk $'+fmt(p.risk)+'/oz':''):''
+ el('context').textContent=r.bias?'S1 bias · '+r.bias+' prior day · Average daily range '+fmt(r.adr)+' · H1 range '+fmt(r.atr)+(p?' · Estimated risk $'+fmt(p.risk)+'/oz':''):''
  analysis={decision:el('decision').textContent,detail:el('why').textContent,activePlans:r.active}
 }
 function historyTable(){
@@ -63,7 +72,7 @@ function historyTable(){
   if(!workday(start)||end>last||start<c.M15[0][0])continue
   const r=session(c,start,end)
   for(const p of r.records.length?r.records:[{}])
-   rows.unshift([pkt(start).slice(0,16),fmt(p.entry),fmt(p.sl),fmt(p.tp),p.state||(r.atr?'No setup':r.reason)])
+   rows.unshift([pkt(p.t??start).slice(0,16),p.strategyId?p.strategyId+' · '+p.strategy:'—',fmt(p.entry),fmt(p.sl),fmt(p.tp),p.state||(r.atr?'No setup':r.reason)])
  }
  table('history',rows.length?rows:[['No complete session yet']])
 }
@@ -89,4 +98,5 @@ el('copy').onclick=async()=>{if(!data)return;show();try{await navigator.clipboar
 window.onresize=chart;document.onvisibilitychange=()=>{if(!document.hidden){if(data)show();load()}}
 setInterval(()=>{if(data)show()},10000);setInterval(load,60000);load()
 </script></html>
+
 
