@@ -15,7 +15,7 @@ function prepare(c){
  for(const r of group(c.M15,H))if(r[5]===4)hours.set(r[0],r)
  return [...hours.values()].sort((a,b)=>a[0]-b[0])
 }
-const names={S1:'Supply & Demand',S2:'Liquidity Sweep',S3:'Breakout & Retest',S4:'Asian Range'}
+const names={S1:'Supply & Demand',S2:'Liquidity Sweep',S3:'Breakout & Retest',S4:'Asian Range',S5:'ICT Sweep + FVG',S6:'Trend Pullback'}
 function patterns(a,t,start,atr){
  const bar=a.at(-1),out=[]
  if(!bar||bar[0]!==t-H||bar[0]<start||!atr)return out
@@ -43,6 +43,42 @@ function patterns(a,t,start,atr){
  }
  return out
 }
+function trend(a,t,start){
+ if(a.length<60||a.at(-1)[0]!==t-H||t-H<start)return []
+ function ema(x,n){return x.reduce((v,r)=>v+2*(r[4]-v)/(n+1),x[0][4])}
+ const fast=ema(a,20),slow=ema(a,50),s=Math.sign(fast-slow)
+ const [base,o,h,l,c]=a.at(-1),edge=s>0?l:h
+ if(!s||s*(fast-ema(a.slice(0,-3),20))<=0||s*(a.at(-2)[4]-ema(a.slice(0,-1),20))<=0||
+    s*(edge-fast)>0||s*(edge-slow)<=0||s*(c-fast)<=0||s*(c-o)<.4*(h-l))return []
+ return [{code:'S6',s,entry:fast,edge,base}]
+}
+function ict(hours,bars,t,start,expiry){
+ const a=hours.filter(r=>r[0]+H<=t),b=group(a,4*H).filter(r=>r[5]===4&&r[0]+4*H<=t).at(-1)
+ if(!b||a.length<24||t>=expiry||t<start+3*Q)return
+ const s=Math.sign(b[4]-b[1])
+ if(!s||s*(a.at(-1)[4]-a.at(-4)[4])<=0)return
+ const m=Array.from({length:15},(_,i)=>bars.get(t-(15-i)*Q))
+ if(m.some(x=>!x))return
+ const [left,mid,right]=m.slice(-3)
+ const from=s>0?left[2]:left[3],to=s>0?right[3]:right[2]
+ if(s*(to-from)<.6||s*(mid[4]-mid[1])<.55*range(mid))return
+ const entry=round((from+to)/2),cost=.6,atr=mean(a.slice(-14).map(range))
+ if(s*(right[4]-entry)<=0||s*(right[4]-entry)>2.5*atr)return
+ for(let i=12;i>=8;i--){
+  const sweep=m[i],prior=m.slice(i-8,i),level=s>0?low(prior):high(prior)
+  const edge=s>0?sweep[3]:sweep[2]
+  if(s*(level-edge)<.6||s*(sweep[4]-level)<=0||s*(sweep[1]-level)<0)continue
+  const recent=prior.slice(-4),structure=s>0?high(recent):low(recent)
+  if(!m.slice(i+1,14).some(x=>s*(x[4]-structure)>0))continue
+  if(m.slice(i+1).some(x=>s*((s>0?x[3]:x[2])-edge)<=0))continue
+  const sl=round(edge-s*Math.max(1.2,.22*atr)),risk=s*(entry-sl)+cost
+  const pivots=a.slice(-48).filter((x,j,z)=>j>0&&j<z.length-1&&(s>0?x[2]>=Math.max(z[j-1][2],z[j+1][2]):x[3]<=Math.min(z[j-1][3],z[j+1][3])))
+  const room=Math.min(...pivots.map(x=>s*((s>0?x[2]:x[3])-entry)).filter(v=>v>s*(right[4]-entry)))
+  const tp=round(entry+s*(room-.1*atr))
+  if(!Number.isFinite(tp)||s*(tp-entry)-cost<2*risk||s*(tp-right[4])<=0||s*(tp-entry)>atr*Math.sqrt((expiry-t)/H))continue
+  return {strategyId:'S5',strategy:names.S5,t,base:sweep[0],entry,sl,tp,s,cost,risk,expiry}
+ }
+}
 function scan(hours,t,start,expiry){
  const a=hours.filter(r=>r[0]+H<=t),today=a.filter(r=>r[0]>=start)
  const daily=group(a,D).filter(r=>r[0]<day(t)&&r[5]>=21).slice(-10)
@@ -52,7 +88,7 @@ function scan(hours,t,start,expiry){
  const pd=daily.at(-1), adr=mean(daily.map(range)),atr=mean(a.slice(-14).map(range))
  const ctx={adr,atr,pd,bias:pd[4]===pd[1]?'Neutral':pd[4]>pd[1]?'Bullish':'Bearish'}
  const s=pd[4]>pd[1]?1:-1, price=a.at(-1)[4],plans=[]
- let reason='No fresh setup across the four strategies'
+ let reason='No fresh setup across the six strategies'
  for(let i=b.length-1;pd[4]!==pd[1]&&i>=3&&i>=b.length-6;i--){
   const bar=b[i],prior=b.slice(i-3,i)
   if(s*(bar[4]-bar[1])<.55*range(bar)||s*(bar[4]-(s>0?high(prior):low(prior)))<=0)continue
@@ -76,7 +112,7 @@ function scan(hours,t,start,expiry){
   if(s*(tp-entry)>Math.min(space-.1*atr,budget)){reason='Too little room for 2R before resistance, support or the range cap';return}
   plans.push({strategyId,strategy:names[strategyId],entry,sl,tp,s,risk,cost,dist,t,base,expiry})
  }
- for(const x of patterns(a,t,start,atr))qualify(x.code,x.s,round(x.entry),x.edge,x.base)
+ for(const x of [...patterns(a,t,start,atr),...trend(a,t,start)])qualify(x.code,x.s,round(x.entry),x.edge,x.base)
  return {...ctx,reason,plans:plans.sort((x,y)=>x.dist-y.dist)}
 }
 const ny=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'})
@@ -92,6 +128,13 @@ function session(c,start,until,find=scan){
    context=find(hours,t,start,expiry)
    for(const p of context.plans||[]){
     const id=(p.strategyId||'S1')+'-'+p.base+'-'+(p.s>0?'BUY':'SELL')
+    if(!records.has(id))records.set(id,{...p,id,state:'Pending'})
+   }
+  }
+  if(find===scan){
+   const p=ict(hours,bars,t,start,expiry)
+   if(p){
+    const id='S5-'+p.base+'-'+(p.s>0?'BUY':'SELL')
     if(!records.has(id))records.set(id,{...p,id,state:'Pending'})
    }
   }
@@ -129,5 +172,42 @@ function signals(data,now=Date.now()){
  active.sort((a,b)=>Math.abs(a.entry-bid)-Math.abs(b.entry-bid))
  return {...result,active,reason:r.records.length?'No untouched pending entries':r.reason,bias:r.bias,adr:r.adr,atr:r.atr,records:r.records}
 }
-export {H,D,Q,day,high,low,opening,workday,session,signals}
+const minuteMs=60000
+function track(previous,active,minutes,now){
+ const rows=new Map(previous.filter(p=>p.seen>=now-90*D).map(p=>[p.id,{...p}]))
+ for(const p of active)if(!rows.has(p.id))rows.set(p.id,{...p,seen:now,cursor:Math.ceil(now/minuteMs)*minuteMs,state:'Pending'})
+ const bars=new Map(minutes.map(r=>[r[0],r]))
+ for(const p of rows.values()){
+  if(!['Pending','Open'].includes(p.state))continue
+  const {entry,sl,tp,s,expiry}=p
+  function close(state,price){
+   p.state=state;p.closed=p.cursor
+   if(Number.isFinite(price))p.netR=(s*(price-entry)-p.cost)/p.risk
+  }
+  while(p.cursor+minuteMs<=Math.min(now,expiry)){
+   const r=bars.get(p.cursor)
+   if(!r){if(now-p.cursor>2*H)close('Missing data');break}
+   p.cursor+=minuteMs
+   const filled=p.state==='Open',hit=s>0?r[3]<=entry:r[2]>=entry,target=s>0?r[2]>=tp:r[3]<=tp
+   if(!filled&&!hit){if(target){close('Cancelled');break}continue}
+   if(!filled){p.state='Open';p.filled=p.cursor}
+   if(s>0?r[3]<=sl:r[2]>=sl){close('SL',sl);break}
+   if(target){if(filled)close('TP',tp);else close('Ambiguous');break}
+   if(p.cursor===expiry){close('Time exit',r[4]);break}
+  }
+  if(p.cursor>=expiry&&p.state==='Pending')close('Expired')
+ }
+ return [...rows.values()]
+}
+function summary(rows){
+ return Object.entries(names).map(([id,name])=>{
+  const all=rows.filter(p=>p.strategyId===id),done=all.filter(p=>Number.isFinite(p.netR)).sort((a,b)=>a.closed-b.closed)
+  let sum=0,peak=0,dd=0
+  for(const p of done){sum+=p.netR;peak=Math.max(peak,sum);dd=Math.max(dd,peak-sum)}
+  const n=done.length,count=state=>all.filter(p=>p.state===state).length
+  return {id,name,total:all.length,open:count('Open'),pending:count('Pending'),tp:count('TP'),sl:count('SL'),time:count('Time exit'),n,wins:done.filter(p=>p.netR>0).length,sum,dd,avg:n?sum/n:null,unfilled:count('Expired')+count('Cancelled'),unknown:count('Ambiguous')+count('Missing data')}
+ })
+}
+export {summary,track,H,D,Q,day,high,low,opening,workday,session,signals}
+
 
