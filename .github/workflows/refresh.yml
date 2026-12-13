@@ -5,6 +5,10 @@ on:
       - 'index.html'
       - 'refresh.mjs'
       - 'engine.mjs'
+      - 'pair.js'
+      - 'sw.js'
+      - 'gold.webmanifest'
+      - 'gold.svg'
       - '.github/workflows/refresh.yml'
   workflow_dispatch:
   schedule:
@@ -30,7 +34,7 @@ jobs:
         with:
           node-version: '22'
       - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
-        run: npm install --no-save dukascopy-node
+        run: npm install --ignore-scripts --no-save dukascopy-node web-push@3.6.7
       - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         run: |
           node refresh.mjs
@@ -41,16 +45,24 @@ jobs:
           const {records,...output}=signals(snapshot)
           await writeFile('signals.json',JSON.stringify(output,null,2))
           EOF
+      - name: Send paired phone paper alerts
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
+        continue-on-error: true
+        env:
+          GOLD_PUSH: ${{ secrets.GOLD_PUSH }}
+        run: |
+          node push-test.mjs
+          node notify.mjs
       - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json signals.json
+          git add data.json signals.json push-state.json
           git diff --cached --quiet || (git commit -m "Refresh gold snapshot" && git push)
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p public
-          cp index.html data.json signals.json public/
+          cp index.html data.json signals.json sw.js pair.js gold.svg gold.webmanifest public/
           cp engine.mjs public/engine.js
       - uses: actions/upload-pages-artifact@v3
         with:
