@@ -52,7 +52,7 @@ async function run(){
   stage='building encrypted notification'
   const ttl=Math.min(600,Math.floor((payload.until-Date.now())/1000))
   if(ttl<=0)return false
-  const options={TTL:ttl,urgency:'high',topic:payload.tag,timeout:10000,vapidDetails:{subject:'https://usmankhan771-sudo.github.io/Usman-gold/',publicKey,privateKey}}
+  const options={TTL:ttl,timeout:10000,vapidDetails:{subject:'https://usmankhan771-sudo.github.io/Usman-gold/',publicKey,privateKey}}
   push.generateRequestDetails(subscription,JSON.stringify(payload),options)
   stage='contacting push service'
   await push.sendNotification(subscription,JSON.stringify(payload),options)
@@ -74,6 +74,9 @@ async function run(){
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(e=>{
+ let reason='unclassified'
+ try{const value=JSON.parse(e.body).reason;if(/^[A-Za-z]{3,40}$/.test(value))reason=value}catch{}
+ console.error('Push unavailable.',reason)
  console.error('Push unavailable. Check GOLD_PUSH and subscription.',stage,Number(e.statusCode)||'No HTTP status')
  process.exitCode=1
 })
