@@ -12,7 +12,7 @@
 <div class="grid" id="asiaPrices"></div><div id="asiaEvents"></div>
 <div id="asiaTable" hidden><div class="scroll"><table><thead><tr><th>Extension</th><th>Below low</th><th>Above high</th></tr></thead><tbody id="asiaFib"></tbody></table></div>
 <small>Times mark the first M1 candle to reach each level during Asia.</small></div>
-<details><summary>How to read S9</summary><p>Mark the previous trading session’s high and low. Ignore a level once price crosses it. Use the 18:00 New York open as a directional reference and mark the 19:00–20:00 range.</p><p>From 20:00 to midnight New York time, watch for a sweep below the low or above the high. Confirmation may come immediately or near an extension of half, one or one and a half range widths. The opposite edge is a potential target while untouched.</p><p>Part 2 is needed to define confirmation, stops and invalidation. A sweep alone does not trigger a trade.</p></details>
+<details><summary>How to read S9</summary><p>Mark the previous trading session’s high and low. Ignore a level once price crosses it. Mark the 18:00 New York open and the full 19:00–20:00 high and low, including wicks. Observe only until 20:00.</p><p>From 20:00 to midnight New York time, watch for buys only below the daily open after a low sweep, or sells only above the open after a high sweep. Direction uses the latest completed M1 close. Confirmation may come immediately or near an extension of half, one or one and a half range widths. The opposite edge is a potential target while untouched.</p><p>Part 2 is needed to define confirmation, stops and invalidation. A sweep alone does not trigger a trade.</p></details>
 <small>Completed M1 candles in periodic snapshots. No S9 alerts, orders or scorecard entries yet.</small></section>
 <section><div class="line"><h2>Strategy scorecard</h2><select id="period" aria-label="Scorecard period"><option value="1">Latest session</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
 <p class="muted" id="summary"></p>
@@ -67,7 +67,12 @@ function asiaWatch(rows,start,now,pd){
  const last=a.at(-1)[4],open=a[0][1],through=start+a.length*m
  out.status=(through===end?'Window complete':now-through>30*m?'Delayed snapshot':through<begin?'Building range':'Watching sweeps')+' · M1 through '+pkt(through)
  out.levels.push(['18:00 NY open',open],['Last M1 close',last])
- out.events.push(last===open?'At open':last<open?'Below open · watch for a low sweep':'Above open · watch for a high sweep')
+ out.events.push(now>=end?'Asia closed · review only':
+  now-through>30*m?'Delayed data · direction paused':
+  through<begin?'Preparation only · wait for Asia':
+  last===open?'At open · no direction':
+  last<open?'Discount · watch BUY setups only below the open':
+  'Premium · watch SELL setups only above the open')
  const when=r=>pkt(r[0]).slice(11,16)+' PKT'
  if(pd){
   const refs=[['Previous high',high(pd),1],['Previous low',low(pd),-1]]
