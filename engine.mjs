@@ -200,19 +200,23 @@ function signals(data,now=Date.now()){
  if(!workday(start)||now>=expiry)return {...result,block:'Session closed'}
  if(![ts,ask,bid,last].every(Number.isFinite)||ts<start||ts>now||now-ts>Q||last>now||now-last>2*Q||last<start-H)
   return {...result,block:'Stale snapshot'}
+ if(data.health?.block)return {...result,block:data.health.block}
+ if(c.M1&&(!c.M1.length||now-c.M1.at(-1)[0]>10*60000))return {...result,block:'Minute feed delayed'}
  if(ask<bid||ask-bid>.600001)return {...result,block:'Spread outside allowance'}
  const cutoff=Math.max(start,last)
  if(now-cutoff>=Q)return {...result,block:'Waiting for M15 close'}
  const r=session(c,start,cutoff)
- const prices=[bid,ask,...c.M5.filter(b=>b[0]>=cutoff).flatMap(b=>[b[2],b[3]])]
- const active=r.records.filter(p=>p.state==='Pending'&&prices.every(v=>p.s*(v-p.entry)>0&&p.s*(v-p.tp)<0))
+ const prices=[bid,ask,...(c.M1||c.M5).filter(b=>b[0]>=cutoff).flatMap(b=>[b[2],b[3]])]
+ const used=new Set((data.paper||[]).filter(p=>p.state!=='Pending').map(p=>p.id))
+ const active=r.records.filter(p=>!used.has(p.id)&&p.state==='Pending'&&prices.every(v=>p.s*(v-p.entry)>0&&p.s*(v-p.tp)<0))
  active.sort((a,b)=>Math.abs(a.entry-bid)-Math.abs(b.entry-bid))
  return {...result,active,reason:r.records.length?'No untouched pending entries':r.reason,bias:r.bias,adr:r.adr,atr:r.atr,records:r.records}
 }
 const minuteMs=60000
-function track(previous,active,minutes,now){
+function track(previous,active,minutes,now,asks=null){
  const rows=new Map(previous.filter(p=>p.seen>=now-90*D).map(p=>[p.id,{...p}]))
  for(const p of active)if(!rows.has(p.id))rows.set(p.id,{...p,seen:now,cursor:Math.ceil(now/minuteMs)*minuteMs,state:'Pending'})
+ const offers=asks&&new Map(asks.map(b=>[b[0],b]))
  const bars=new Map(minutes.map(r=>[r[0],r]))
  for(const p of rows.values()){
   if(!['Pending','Open'].includes(p.state))continue
@@ -223,14 +227,18 @@ function track(previous,active,minutes,now){
   }
   while(p.cursor+minuteMs<=Math.min(now,expiry)){
    const r=bars.get(p.cursor)
-   if(!r){if(now-p.cursor>2*H)close('Missing data');break}
+   const offer=offers?offers.get(p.cursor):r
+   if(!r||!offer||offer.slice(1,5).some((v,i)=>v<r[i+1])){if(now-p.cursor>2*H)close('Missing data');break}
    p.cursor+=minuteMs
-   const filled=p.state==='Open',hit=s>0?r[3]<=entry:r[2]>=entry,target=s>0?r[2]>=tp:r[3]<=tp
+   const exit=s>0?r:offer,entryBar=s>0?offer:r
+   const filled=p.state==='Open',hit=s>0?entryBar[3]<=entry:entryBar[2]>=entry
+   const target=s>0?exit[2]>=tp:exit[3]<=tp,stop=s>0?exit[3]<=sl:exit[2]>=sl
    if(!filled&&!hit){if(target){close('Cancelled');break}continue}
    if(!filled){p.state='Open';p.filled=p.cursor}
-   if(s>0?r[3]<=sl:r[2]>=sl){close('SL',sl);break}
-   if(target){if(filled)close('TP',tp);else close('Ambiguous');break}
-   if(p.cursor===expiry){close('Time exit',r[4]);break}
+   if(target&&(!filled||stop)){close('Ambiguous');break}
+   if(stop){close('SL',sl);break}
+   if(target){close('TP',tp);break}
+   if(p.cursor===expiry){close('Time exit',exit[4]);break}
   }
   if(p.cursor>=expiry&&p.state==='Pending')close('Expired')
  }
@@ -246,5 +254,3 @@ function summary(rows){
  })
 }
 export {summary,track,H,D,Q,day,high,low,opening,workday,session,signals}
-
-
