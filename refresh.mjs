@@ -52,9 +52,12 @@ const daily=merge(day,old.D1,clean(rawDaily,day),agg(hourly,t=>Math.floor(t/day)
  const expected=dow===5?(pause-r[0])/H:23
  return hourly.filter(b=>b[0]>=r[0]&&b[0]<r[0]+day&&b[0]!==pause).length===expected
 }))
-const ticks=await dk.getRealTimeRates({...base,timeframe:'tick',last:10})
-const quote=ticks.sort((a,b)=>a[0]-b[0]).at(-1)
-if(!quote||quote.length<3||!quote.slice(0,3).every(Number.isFinite)||quote[1]<quote[2]||quote[2]<=0||quote[0]>Date.now())throw Error('Invalid quote')
+const ticks=await optional('Live quote',()=>dk.getRealTimeRates({...base,timeframe:'tick',last:10}))
+const good=q=>Array.isArray(q)&&q.length>=3&&q.slice(0,3).every(Number.isFinite)&&q[1]>=q[2]&&q[2]>0&&q[0]<=Date.now()
+const fresh=ticks.filter(good).sort((a,b)=>a[0]-b[0]).at(-1)
+const quote=good(prev.quote)&&(!fresh||prev.quote[0]>fresh[0])?prev.quote:fresh
+if(!quote)throw Error('No valid quote')
+if(quote!==fresh){health.block='Last known quote only';health.warnings.push('No current tick')}
 const weekly=agg(daily,monday).filter(r=>r[0]<monday(now))
 const monthly=agg(daily,month).filter(r=>r[0]<month(now))
 const archive=(key,ms,n)=>merge(ms,initial?[]:old[key],complete(minute,ms,M)).slice(-n)
@@ -107,6 +110,7 @@ if(!candles.profiles[pd])try{
  candles.profiles[pd]=profile
 }catch(e){profile.error=String(e.message)}
 const liq=Object.entries(map).filter(([k,v])=>typeof v==='number').map(([level,price])=>({level,price,relativeToBid:price>quote[2]?'above':price<quote[2]?'below':'at',note:'Candidate only; sweep status not verified'}));
+console.log('Gold feed',JSON.stringify(health),Object.entries(candles).filter(([k])=>k!=='profiles').map(([k,v])=>[k,v.length,new Date(v.at(-1)[0]).toISOString()]))
 const recorded=Date.now()
 const previous=prev.paper??[]
 const active=signals({candles,quote,health,paper:previous},recorded).active
