@@ -47,7 +47,7 @@ jobs:
           const {records,...output}=signals(snapshot)
           await writeFile('signals.json',JSON.stringify(output,null,2))
           EOF
-      - name: Send paired phone paper alerts
+      - name: Verify phone pairing and send paper alerts
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         continue-on-error: true
         env:
