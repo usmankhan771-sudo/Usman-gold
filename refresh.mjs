@@ -61,5 +61,5 @@ const recorded=Date.now()
 const previous=JSON.parse(await readFile('data.json','utf8')).paper??[]
 const active=signals({candles,quote},recorded).active
 const paper=track(previous,active,minute,recorded)
-await writeFile('data.json',JSON.stringify({paper,source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
+await writeFile('data.json',JSON.stringify({paper,asiaMinutes:minute.filter(r=>r[0]>=opening(sessionDay)&&r[0]+60000<=Math.min(now,opening(sessionDay)+6*H)),source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
 
