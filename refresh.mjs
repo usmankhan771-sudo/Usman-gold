@@ -8,31 +8,81 @@ const hist=dk.getHistoricalRates??dk.getHistoricRates;
 async function fetchRows(tf,from,to){const a=await hist({...base,timeframe:tf,dates:{from,to},batchSize:5,retryCount:2,failAfterRetryCount:true});return a.sort((a,b)=>a[0]-b[0]);}
 function agg(rows,key){const m=new Map();for(const [t,o,h,l,c,v] of rows){const k=key(t),r=m.get(k);if(r){r[2]=Math.max(r[2],h);r[3]=Math.min(r[3],l);r[4]=c;r[5]+=v??0}else m.set(k,[k,o,h,l,c,v??0])}return [...m.values()]}
 const month=t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)};
-const daily=await fetchRows('d1',today-365*6*day, today);
-const hourly=await fetchRows('h1',today-30*day,Math.floor(now/3600000)*3600000);
-const minute=await fetchRows('m1',today-4*day,Math.floor(now/60000)*60000);
-const ticks=await dk.getRealTimeRates({...base,timeframe:'tick',last:10});
-const quote=ticks.sort((a,b)=>a[0]-b[0]).at(-1);
-if(!quote||!quote.slice(0,3).every(Number.isFinite)||quote[1]<quote[2])throw Error('Invalid quote');
-const fixed=(rows,ms)=>agg(rows,t=>Math.floor(t/ms)*ms).filter(r=>r[0]+ms<=now);
-const weekly=agg(daily,monday).filter(r=>r[0]<monday(now));
-const monthly=agg(daily,month).filter(r=>r[0]<month(now));
-const candles={MN:monthly.slice(-60),W1:weekly.slice(-100),D1:daily.slice(-100),H4:fixed(hourly,14400000).slice(-100),H1:hourly,M15:fixed(minute,900000),M5:fixed(minute,300000).slice(-100)};
-// Retain up to 90 days of completed bars without increasing upstream requests.
-try {
- const old=JSON.parse(await readFile('data.json','utf8')).candles;
- for (const key of ['H1','M15']) {
-  const rows=new Map([...old[key],...candles[key]].filter(r=>r[0]>=today-90*day).map(r=>[r[0],r]));
-  candles[key]=[...rows.values()].sort((a,b)=>a[0]-b[0]);
+const M=60000,prev=JSON.parse(await readFile('data.json','utf8')),old=prev.candles
+const health={invalid:0,duplicates:0,missing:0,warnings:[],version:2}
+const valid=(r,ms)=>Array.isArray(r)&&r.length>=5&&r.slice(0,5).every(Number.isFinite)&&r[0]%ms===0&&r[3]>0&&r[2]>=Math.max(r[1],r[4])&&r[3]<=Math.min(r[1],r[4])
+function clean(rows,ms){
+ const m=new Map()
+ for(const r of rows){
+  if(!valid(r,ms)){health.invalid++;continue}
+  if(r[0]+ms>now)continue
+  if(m.has(r[0]))health.duplicates++
+  m.set(r[0],r)
  }
-} catch (err) { console.warn('No prior replay archive',err.message) }
+ return [...m.values()].sort((a,b)=>a[0]-b[0])
+}
+const merge=(ms,...sets)=>[...new Map(sets.flat().filter(r=>valid(r,ms)&&r[0]+ms<=now).map(r=>[r[0],r])).values()].sort((a,b)=>a[0]-b[0])
+function complete(rows,ms,unit){
+ const counts=new Map(),key=t=>Math.floor(t/ms)*ms
+ for(const [t] of rows)counts.set(key(t),(counts.get(key(t))||0)+1)
+ return agg(rows,key).filter(r=>counts.get(r[0])===ms/unit&&r[0]+ms<=now)
+}
+async function optional(name,fn){
+ try{return await fn()}catch(e){health.warnings.push(name);console.warn(name,e.message);return []}
+}
+const initial=prev.health?.version!==2||!old.M1?.length||old.H1.length<700||old.M5.length<800
+const from=initial?today-12*day:Math.min(today-day,Math.max(today-12*day,(old.M1?.at(-1)?.[0]??today)-H))
+const end=Math.floor(now/M)*M
+const rawDaily=await optional('Daily archive',()=>fetchRows('d1',today-365*6*day,today))
+const rawHours=await optional('Hourly archive',()=>fetchRows('h1',today-(initial?100:7)*day,Math.floor(now/H)*H))
+const rawMinutes=await optional('Minute archive',()=>fetchRows('m1',from,end))
+const needsAsk=(prev.paper||[]).some(p=>['Pending','Open'].includes(p.state))
+const askFrom=Math.max(today-4*day,Math.min(end-H,...(prev.paper||[]).filter(p=>['Pending','Open'].includes(p.state)).map(p=>p.cursor)))
+const rawAsk=needsAsk?await optional('Ask archive',()=>hist({...base,priceType:'ask',timeframe:'m1',dates:{from:askFrom,to:end},retryCount:2})):[] 
+const live=side=>optional(side+' M1',()=>dk.getRealTimeRates({...base,timeframe:'m1',last:180,priceType:side}))
+const [recent,offers]=await Promise.all([live('bid'),live('ask')])
+const minute=merge(M,old.M1||[],clean(rawMinutes,M),clean(recent,M)).filter(r=>r[0]>=today-13*day)
+const asks=merge(M,clean(rawAsk,M),clean(offers,M))
+const hourly=merge(H,old.H1,clean(rawHours,H),complete(minute,H,M)).filter(r=>r[0]>=today-110*day)
+const daily=merge(day,old.D1,clean(rawDaily,day),agg(hourly,t=>Math.floor(t/day)*day).filter(r=>{
+ if(r[0]>=today)return false
+ const dow=new Date(r[0]).getUTCDay()
+ if(!dow||dow===6)return false
+ const pause=opening(r[0]-day)+23*H
+ const expected=dow===5?(pause-r[0])/H:23
+ return hourly.filter(b=>b[0]>=r[0]&&b[0]<r[0]+day&&b[0]!==pause).length===expected
+}))
+const ticks=await dk.getRealTimeRates({...base,timeframe:'tick',last:10})
+const quote=ticks.sort((a,b)=>a[0]-b[0]).at(-1)
+if(!quote||quote.length<3||!quote.slice(0,3).every(Number.isFinite)||quote[1]<quote[2]||quote[2]<=0||quote[0]>Date.now())throw Error('Invalid quote')
+const weekly=agg(daily,monday).filter(r=>r[0]<monday(now))
+const monthly=agg(daily,month).filter(r=>r[0]<month(now))
+const archive=(key,ms,n)=>merge(ms,initial?[]:old[key],complete(minute,ms,M)).slice(-n)
+const hourSet=new Set(hourly.map(r=>r[0]))
+function scheduled(t){
+ const d=Math.floor(t/day)*day,session=t>=opening(d)?d:d-day
+ return workday(session)&&t<opening(session)+23*H
+}
+function fullFour([t]){
+ return t+4*H<=now&&[0,1,2,3].every(i=>!scheduled(t+i*H)||hourSet.has(t+i*H))
+}
+const candles={MN:monthly.slice(-60),W1:weekly.slice(-150),D1:daily.slice(-500),H4:agg(hourly,t=>Math.floor(t/(4*H))*4*H).filter(fullFour),H1:hourly,M15:archive('M15',15*M,6000),M5:archive('M5',5*M,5000),M1:minute.slice(-1600)}
+const start=now>=opening(today)?opening(today):opening(today-day)
+if(workday(start)&&now<start+23*H){
+ const have=new Set(minute.map(r=>r[0]))
+ for(let t=start;t<end-M;t+=M)if(!have.has(t))health.missing++
+ if(health.missing)health.block='M1 coverage gap'
+ if(!minute.length||end-minute.at(-1)[0]>2*M)health.block='Minute feed delayed'
+}
+health.lastAsk=asks.at(-1)?.[0]??null
+if(!rawDaily.length){candles.W1=old.W1;candles.MN=old.MN}
 for(const [k,a] of Object.entries(candles)){if(!a.length||a.some(r=>!r.slice(0,5).every(Number.isFinite)||r[2]<Math.max(r[1],r[4])||r[3]>Math.min(r[1],r[4])))throw Error('Invalid '+k)}
-const map={};for(const [p,a] of [['PD',daily],['PW',weekly],['PM',monthly]]){const r=a.at(-1);map[p+'H']=r[2];map[p+'L']=r[3];map[p+' period UTC']=new Date(r[0]).toISOString()}
+const map={};for(const [p,a] of [['PD',daily],['PW',candles.W1],['PM',candles.MN]]){const r=a.at(-1);map[p+'H']=r[2];map[p+'L']=r[3];map[p+' period UTC']=new Date(r[0]).toISOString()}
 // Cache one prior trading session per profile, including Friday across the weekend.
 let sessionDay=now>=opening(today)?today:today-day
 while(!workday(sessionDay))sessionDay-=day
 const pd=previousStart(opening(sessionDay))
-const saved=JSON.parse(await readFile('data.json','utf8')).candles.profiles??{}
+const saved=old.profiles??{}
 candles.profiles=Object.fromEntries(Object.entries(saved).filter(([k])=>Number(k)>=today-90*day))
 const profile=candles.profiles[pd]??{from:pd,method:'Dukascopy midpoint tick count, $0.50 bins, 70% contiguous value area. Provider activity only.',periodUTC:new Date(pd).toISOString()}
 if(!candles.profiles[pd])try{
@@ -58,8 +108,7 @@ if(!candles.profiles[pd])try{
 }catch(e){profile.error=String(e.message)}
 const liq=Object.entries(map).filter(([k,v])=>typeof v==='number').map(([level,price])=>({level,price,relativeToBid:price>quote[2]?'above':price<quote[2]?'below':'at',note:'Candidate only; sweep status not verified'}));
 const recorded=Date.now()
-const previous=JSON.parse(await readFile('data.json','utf8')).paper??[]
-const active=signals({candles,quote},recorded).active
-const paper=track(previous,active,minute,recorded)
-await writeFile('data.json',JSON.stringify({paper,asiaMinutes:minute.filter(r=>r[0]>=opening(sessionDay)&&r[0]+60000<=Math.min(now,opening(sessionDay)+6*H)),source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
-
+const previous=prev.paper??[]
+const active=signals({candles,quote,health,paper:previous},recorded).active
+const paper=track(previous,active,minute,recorded,asks)
+await writeFile('data.json',JSON.stringify({health,paper,asiaMinutes:minute.filter(r=>r[0]>=opening(sessionDay)&&r[0]+60000<=Math.min(now,opening(sessionDay)+6*H)),source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
