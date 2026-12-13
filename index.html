@@ -5,7 +5,15 @@
 <main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
 <section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
 <canvas id="chart" aria-label="Last 48 completed 15-minute bid candles"></canvas><div class="line muted"><span>M15 · Completed bid candles</span><span id="span"></span></div></section>
-<section><div class="line"><small>INTRADAY LIMITS · PAPER TEST</small><small>23 hours · 8 strategies</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><p id="prior" class="muted"></p><div id="more"></div><p id="hours"></p><small>Sunday to Thursday opens at 18:00 New York time. Exit and cancel pending orders by 17:00 New York time the next day. Check ChatGPT notifications for hourly alerts. Fast moves can be missed.</small></section>
+<section><div class="line"><small>INTRADAY LIMITS · PAPER TEST</small><small>23 hours · 8 paper strategies + S9 watch</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><p id="prior" class="muted"></p><div id="more"></div><p id="hours"></p><small>Sunday to Thursday opens at 18:00 New York time. Exit and cancel pending orders by 17:00 New York time the next day. Check ChatGPT notifications for hourly alerts. Fast moves can be missed.</small></section>
+<section style="border-top:2px solid #edc57d">
+<div class="line"><h2>S9 · Asian Liquidity &amp; Fibonacci Reversal</h2><small>PART 1 · WATCH ONLY</small></div>
+<p id="asiaTime" class="muted"></p><p id="asiaStatus" style="color:#edc57d" role="status">Waiting for snapshot</p>
+<div class="grid" id="asiaPrices"></div><div id="asiaEvents"></div>
+<div id="asiaTable" hidden><div class="scroll"><table><thead><tr><th>Extension</th><th>Below low</th><th>Above high</th></tr></thead><tbody id="asiaFib"></tbody></table></div>
+<small>Times mark the first M1 candle to reach each level during Asia.</small></div>
+<details><summary>How to read S9</summary><p>Mark the previous trading session’s high and low. Ignore a level once price crosses it. Use the 18:00 New York open as a directional reference and mark the 19:00–20:00 range.</p><p>From 20:00 to midnight New York time, watch for a sweep below the low or above the high. Confirmation may come immediately or near an extension of half, one or one and a half range widths. The opposite edge is a potential target while untouched.</p><p>Part 2 is needed to define confirmation, stops and invalidation. A sweep alone does not trigger a trade.</p></details>
+<small>Completed M1 candles in periodic snapshots. No S9 alerts, orders or scorecard entries yet.</small></section>
 <section><div class="line"><h2>Strategy scorecard</h2><select id="period" aria-label="Scorecard period"><option value="1">Latest session</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
 <p class="muted" id="summary"></p>
 <div class="scroll"><table><thead><tr><th>Strategy</th><th>Closed</th><th>Net R</th><th>Avg R</th><th>Win %</th><th>TP</th><th>SL</th><th>Time exit</th><th>Max DD (R)</th><th>Open</th><th>Pending</th><th>Unfilled</th><th>Unclear</th><th>Signals</th></tr></thead><tbody id="scores"></tbody></table></div>
@@ -48,6 +56,52 @@ function chart(){
  a.forEach(([,o,h,l,c],i)=>{const u=(i+.5)*step;x.fillStyle=c>=o?'#54d2ae':'#ef847b';x.fillRect(u,y(h),1,y(l)-y(h));x.fillRect(u-step*.32,Math.min(y(o),y(c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))})
  el('span').textContent=pkt(a.at(-1)[0]+Q)
 }
+function asiaWatch(rows,start,now,pd){
+ const m=60000,begin=start+2*H,end=start+6*H
+ const times='Pre-Asia '+pkt(start+H).slice(0,16)+' to '+pkt(begin).slice(11,16)+' · Asia '+pkt(begin).slice(11,16)+' to '+pkt(end).slice(11,16)+' PKT'
+ const out={times,levels:[],events:[],fib:[]}
+ if(now<start)return {...out,status:'Next session · waiting for the opening price'}
+ const a=(rows||[]).filter(r=>r[0]>=start&&r[0]+m<=Math.min(now,end))
+ if(!a.length||a.some((r,i)=>r[0]!==start+i*m||r.length<5||!r.slice(0,5).every(Number.isFinite)))
+  return {...out,status:'Waiting for uninterrupted M1 data from the session open'}
+ const last=a.at(-1)[4],open=a[0][1],through=start+a.length*m
+ out.status=(through===end?'Window complete':now-through>30*m?'Delayed snapshot':through<begin?'Building range':'Watching sweeps')+' · M1 through '+pkt(through)
+ out.levels.push(['18:00 NY open',open],['Last M1 close',last])
+ out.events.push(last===open?'At open':last<open?'Below open · watch for a low sweep':'Above open · watch for a high sweep')
+ const when=r=>pkt(r[0]).slice(11,16)+' PKT'
+ if(pd){
+  const refs=[['Previous high',high(pd),1],['Previous low',low(pd),-1]]
+  const remaining=[]
+  for(const [label,x,s] of refs){
+   const hit=a.find(r=>s*((s>0?r[2]:r[3])-x)>0)
+   out.events.push(label+' '+fmt(x)+(hit?' · taken '+when(hit):' · untouched'))
+   if(!hit)remaining.push([label,x])
+  }
+  if(remaining.length)out.events.push('Nearest untouched prior level · '+remaining.sort((x,y)=>Math.abs(x[1]-last)-Math.abs(y[1]-last))[0][0])
+ }else out.events.push('Previous session incomplete')
+ if(through<begin)return out
+ const pre=a.slice(60,120),asia=a.slice(120),hi=high(pre),lo=low(pre),w=hi-lo
+ if(w<=0)return {...out,status:'No measurable pre-Asian range'}
+ out.levels.push(['Pre-Asia low',lo],['Pre-Asia high',hi])
+ const down=asia.find(r=>r[3]<lo),up=asia.find(r=>r[2]>hi)
+ out.events.push('Range low '+(down?'swept '+when(down):'untouched')+' · high '+(up?'swept '+when(up):'untouched'))
+ if(down&&up)out.events.push('Both sides taken · no untouched opposite edge')
+ else if(down||up)out.events.push('Opposite reference · '+fmt(down?hi:lo))
+ for(const k of [.5,1,1.5]){
+  const l=lo-k*w,h=hi+k*w
+  const cell=(v,r)=>fmt(v)+(r?' · '+when(r):'')
+  out.fib.push(['−'+k.toFixed(1),cell(l,asia.find(r=>r[3]<=l)),cell(h,asia.find(r=>r[2]>=h))])
+ }
+ return out
+}
+function renderAsia(w){
+ el('asiaTime').textContent=w.times
+ el('asiaStatus').textContent=w.status
+ el('asiaPrices').innerHTML=w.levels.map(([label,x])=>'<div><small>'+label+'</small><strong>'+fmt(x)+'</strong></div>').join('')
+ el('asiaEvents').replaceChildren(...w.events.map(line=>{const p=document.createElement('p');p.textContent=line;return p}))
+ table('asiaFib',w.fib)
+ el('asiaTable').hidden=!w.fib.length
+}
 function show(){
  const now=Date.now(),d=day(now),c=data.candles,[ts,ask,bid]=data.quote,age=now-ts,spread=ask-bid
  const r=signals(data,now),block=r.block
@@ -61,6 +115,7 @@ function show(){
  el('stamp').textContent=pkt(ts)
  const {pd,profile:v,from}=references(c,block==='Session closed'?next:r.start)
  el('prior').textContent='Prior session · '+pkt(from)+' open · S7 '+(pd?'High '+fmt(high(pd))+' / Low '+fmt(low(pd)):'waiting for 23 hourly bars')+' · S8 '+(v?'Tick profile · VAL '+fmt(v.PDVAL)+' / POC '+fmt(v.PDPOC)+' / VAH '+fmt(v.PDVAH):'waiting for a matching tick profile')
+ renderAsia(asiaWatch(data.asiaMinutes,block==='Session closed'?next:r.start,now,pd))
  const cards=new Map()
  for(const q of r.active){
   const key=[q.s,q.entry,q.sl,q.tp,q.expiry].join('/')
@@ -115,6 +170,7 @@ async function load(){
   for(const k of ['map','liq','profile'])el(k).textContent=JSON.stringify(data[k],null,2)
  }catch{
   data=null;analysis=null;chart()
+  renderAsia({times:'',status:'Snapshot unavailable',levels:[],events:[],fib:[]})
   for(const k of ['prior','scores','journal','summary','levels','more','hours','context','rows','quote','stamp','history','span','map','liq','profile'])el(k).replaceChildren()
   el('price').textContent='—';el('decision').textContent='NO TRADE';el('status').textContent='Feed unavailable';el('why').textContent='Refresh to retry.'
  }finally{busy=false}
