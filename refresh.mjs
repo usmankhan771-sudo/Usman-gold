@@ -1,3 +1,4 @@
+import {signals,track} from './engine.mjs';
 import * as dk from 'dukascopy-node';
 import {writeFile,readFile} from 'node:fs/promises';
 const now=Date.now(), day=86400000, today=Math.floor(now/day)*day;
@@ -30,4 +31,9 @@ const map={};for(const [p,a] of [['PD',daily],['PW',weekly],['PM',monthly]]){con
 const pd=daily.at(-1)[0];const profile={method:'Midpoint tick count, 0.50 bins, 70% contiguous value area; provider activity, not exchange volume',periodUTC:new Date(pd).toISOString()};
 try{const ts=await fetchRows('tick',pd,pd+day);const bins=new Map();for(const r of ts){if(!r.slice(0,3).every(Number.isFinite))continue;const b=Math.floor((r[1]+r[2]));bins.set(b,(bins.get(b)||0)+1)}if(!bins.size)throw Error('No ticks');const keys=[...bins.keys()].sort((a,b)=>a-b);const poc=keys.reduce((a,b)=>bins.get(b)>bins.get(a)?b:a);let lo=poc,hi=poc,sum=bins.get(poc),total=[...bins.values()].reduce((a,b)=>a+b,0);while(sum<total*.7){const l=lo>keys[0]?(bins.get(lo-1)||0):-1,r=hi<keys.at(-1)?(bins.get(hi+1)||0):-1;if(l<0&&r<0)break;if(r>l){hi++;sum+=r}else{lo--;sum+=l}}Object.assign(profile,{PDPOC:poc*.5+.25,PDVAL:lo*.5+.25,PDVAH:hi*.5+.25,ticks:total,coverage:'Provider returned ticks; completeness not independently verified'})}catch(e){profile.error=String(e.message)}
 const liq=Object.entries(map).filter(([k,v])=>typeof v==='number').map(([level,price])=>({level,price,relativeToBid:price>quote[2]?'above':price<quote[2]?'below':'at',note:'Candidate only; sweep status not verified'}));
-await writeFile('data.json',JSON.stringify({source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
+const recorded=Date.now()
+const previous=JSON.parse(await readFile('data.json','utf8')).paper??[]
+const active=signals({candles,quote},recorded).active
+const paper=track(previous,active,minute,recorded)
+await writeFile('data.json',JSON.stringify({paper,source:'Dukascopy',generatedUTC:new Date().toISOString(),quote,candles,map,liq,profile,notes:'Completed UTC candles; bid OHLC; provider candle volume differs from XM tick count. Weekly profile not implemented.'}));
+
