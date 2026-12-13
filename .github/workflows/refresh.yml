@@ -6,6 +6,8 @@ on:
       - 'refresh.mjs'
       - 'engine.mjs'
       - 'pair.js'
+      - 'notify.mjs'
+      - 'push-test.mjs'
       - 'sw.js'
       - 'gold.webmanifest'
       - 'gold.svg'
