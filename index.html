@@ -1,9 +1,22 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Usman Gold · Intraday</title>
+<link rel="manifest" href="./gold.webmanifest"><meta name="theme-color" content="#0a1016"><script type="module" src="./pair.js"></script>
 <style>
+#pushPanel a{color:#edc57d}#pushPanel p{margin:10px 0}#pushPanel button{margin:5px 0}
 *{box-sizing:border-box}body{margin:0;background:#0a1016;color:#ecf1f5;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1000px;margin:auto;padding:24px 16px 48px}header,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:24px}b{letter-spacing:2px}b,summary,#decision{color:#edc57d}button,select{font:inherit;font-weight:600;border:1px solid #3c4a56;border-radius:9px;color:inherit;background:#18232e;padding:9px 14px;cursor:pointer}button:first-child{background:#edc57d;color:#141820}section,details{background:#111b25;border:1px solid #263441;border-radius:15px;margin:12px 0;padding:19px}summary{cursor:pointer;font-weight:650}small,.muted,footer{color:#a9b9ca;font-size:13px}h1,h2,p{margin:5px 0}h1{font-size:32px}h2{font-size:18px}#decision{font-size:25px;font-weight:700}#chart{width:100%;height:185px;display:block;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.grid div{background:#0b131c;padding:11px;border-radius:9px}.grid strong{display:block;font-size:19px}#status{color:#edc57d}table{width:100%;font-size:13px;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #293743}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto;max-height:340px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8cbdb}footer{padding:10px}select{margin:10px 0} @media(max-width:580px){.grid{grid-template-columns:1fr 1fr}main{padding:16px 10px}section,details{padding:14px}button{font-size:14px}}
 #chart{height:246px;touch-action:pan-y}#controls{justify-content:flex-start;gap:6px}#controls button{padding:6px 12px;min-width:39px}#controls button:disabled{opacity:.42}#ohlc{font-size:13px;color:#e5c58c}#quality{font-size:14px}#coverage{width:100%}section details{padding:12px}#span{display:block}input{accent-color:#edc57d}
 </style>
 <main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
+<details id="pushPanel"><summary>Phone alerts · Web Push</summary>
+<p id="pushStatus" role="status">Checking notification support…</p>
+<p class="muted">New paper limits, fills, TP, SL, cancellations and time exits after successful scans. One paired phone. Prices may appear on your lock screen.</p>
+<button id="pair" hidden>Enable notifications</button>
+<div id="steps" hidden>
+<p>1. <button id="copyPush">Copy private setup</button></p>
+<p>2. Open <a href="https://github.com/usmankhan771-sudo/Usman-gold/settings/secrets/actions/new" target="_blank" rel="noopener noreferrer">New repository secret</a>. Use Safari if prompted to sign in.</p>
+<p>3. Name it <strong>GOLD_PUSH</strong>. Paste into Secret and tap Add secret. Keep it private. Replace the existing secret if you switch devices.</p>
+<p>4. A single server test should arrive after the next successful scan. To test sooner, open <a href="https://github.com/usmankhan771-sudo/Usman-gold/actions/workflows/refresh.yml" target="_blank" rel="noopener noreferrer">Gold snapshot</a> and select Run workflow on main.</p>
+</div><button id="off" hidden>Unsubscribe this phone</button></details>
+
 <section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
 <div class="line"><select id="frame" aria-label="Chart period"><option>M1</option><option>M5</option><option selected>M15</option><option>H1</option><option>H4</option><option>D1</option><option>W1</option><option>MN</option></select><small><label><input type="checkbox" id="overlay" checked> Primary plan levels</label></small></div>
 <canvas id="chart" aria-label="Completed bid candles. Tap a candle for prices."></canvas>
