@@ -41,8 +41,25 @@ const askFrom=Math.max(today-4*day,Math.min(end-H,...(prev.paper||[]).filter(p=>
 const rawAsk=needsAsk?await optional('Ask archive',()=>hist({...base,priceType:'ask',timeframe:'m1',dates:{from:askFrom,to:end},retryCount:2})):[] 
 const live=side=>optional(side+' M1',()=>dk.getRealTimeRates({...base,timeframe:'m1',last:180,priceType:side}))
 const [recent,offers]=await Promise.all([live('bid'),live('ask')])
-const minute=merge(M,old.M1||[],clean(rawMinutes,M),clean(recent,M)).filter(r=>r[0]>=today-13*day)
-const asks=merge(M,clean(rawAsk,M),clean(offers,M))
+let minute=merge(M,old.M1||[],clean(rawMinutes,M),clean(recent,M)).filter(r=>r[0]>=today-13*day)
+let asks=merge(M,clean(rawAsk,M),clean(offers,M))
+// Rebuild a missing UTC closing minute only from real quotes for that minute.
+const repaired=[]
+for(let midnight=today;midnight>=Math.max(from+day,today-4*day);midnight-=day){
+ const t=midnight-M
+ if(!scheduled(t)||!minute.some(r=>r[0]===t-M))continue
+ const missing=!minute.some(r=>r[0]===t)
+ if(!missing&&(!needsAsk||t<askFrom||asks.some(r=>r[0]===t)))continue
+ const ticks=(await optional('UTC closing minute',()=>fetchRows('tick',midnight-H,midnight))).filter(q=>q[0]>=t&&q[0]<midnight&&q.slice(0,3).every(Number.isFinite)&&q[1]>=q[2]&&q[2]>0)
+ if(!ticks.length)continue
+ function bar(i){
+  const v=ticks.map(q=>q[i])
+  return [t,v[0],Math.max(...v),Math.min(...v),v.at(-1),null]
+ }
+ if(missing){minute=merge(M,minute,[bar(2)]);repaired.push(t)}
+ asks=merge(M,asks,[bar(1)])
+}
+health.rebuilt=repaired
 const hourly=merge(H,old.H1,clean(rawHours,H),complete(minute,H,M)).filter(r=>r[0]>=today-110*day)
 const daily=merge(day,old.D1,clean(rawDaily,day),agg(hourly,t=>Math.floor(t/day)*day).filter(r=>{
  if(r[0]>=today)return false
