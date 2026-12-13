@@ -6,8 +6,8 @@ on:
       - '.github/workflows/refresh.yml'
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * 1-5'
-    - cron: '7,22,37,52 22,23 * * 0'
+    - cron: '2-59/5 * * * 1-5'
+    - cron: '2-59/5 22,23 * * 0'
 permissions:
   contents: write
   pages: write
@@ -21,13 +21,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         with:
           node-version: '22'
-      - if: github.event_name != 'push'
+      - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         run: npm install --no-save dukascopy-node
-      - if: github.event_name != 'push'
+      - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         run: |
           node refresh.mjs
           node --input-type=module <<'EOF'
@@ -37,7 +39,7 @@ jobs:
           const {records,...output}=signals(snapshot)
           await writeFile('signals.json',JSON.stringify(output,null,2))
           EOF
-      - if: github.event_name != 'push'
+      - if: github.event_name != 'push' || contains(github.event.head_commit.message, '[snapshot]')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
