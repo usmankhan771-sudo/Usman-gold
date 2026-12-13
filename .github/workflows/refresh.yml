@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'refresh.mjs'
+      - 'engine.mjs'
       - '.github/workflows/refresh.yml'
   workflow_dispatch:
   schedule:
