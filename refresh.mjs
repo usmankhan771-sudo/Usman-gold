@@ -1,4 +1,4 @@
-import {signals,track} from './engine.mjs';
+import {signals,track,opening,previousStart,workday,H} from './engine.mjs';
 import * as dk from 'dukascopy-node';
 import {writeFile,readFile} from 'node:fs/promises';
 const now=Date.now(), day=86400000, today=Math.floor(now/day)*day;
@@ -28,8 +28,34 @@ try {
 } catch (err) { console.warn('No prior replay archive',err.message) }
 for(const [k,a] of Object.entries(candles)){if(!a.length||a.some(r=>!r.slice(0,5).every(Number.isFinite)||r[2]<Math.max(r[1],r[4])||r[3]>Math.min(r[1],r[4])))throw Error('Invalid '+k)}
 const map={};for(const [p,a] of [['PD',daily],['PW',weekly],['PM',monthly]]){const r=a.at(-1);map[p+'H']=r[2];map[p+'L']=r[3];map[p+' period UTC']=new Date(r[0]).toISOString()}
-const pd=daily.at(-1)[0];const profile={method:'Midpoint tick count, 0.50 bins, 70% contiguous value area; provider activity, not exchange volume',periodUTC:new Date(pd).toISOString()};
-try{const ts=await fetchRows('tick',pd,pd+day);const bins=new Map();for(const r of ts){if(!r.slice(0,3).every(Number.isFinite))continue;const b=Math.floor((r[1]+r[2]));bins.set(b,(bins.get(b)||0)+1)}if(!bins.size)throw Error('No ticks');const keys=[...bins.keys()].sort((a,b)=>a-b);const poc=keys.reduce((a,b)=>bins.get(b)>bins.get(a)?b:a);let lo=poc,hi=poc,sum=bins.get(poc),total=[...bins.values()].reduce((a,b)=>a+b,0);while(sum<total*.7){const l=lo>keys[0]?(bins.get(lo-1)||0):-1,r=hi<keys.at(-1)?(bins.get(hi+1)||0):-1;if(l<0&&r<0)break;if(r>l){hi++;sum+=r}else{lo--;sum+=l}}Object.assign(profile,{PDPOC:poc*.5+.25,PDVAL:lo*.5+.25,PDVAH:hi*.5+.25,ticks:total,coverage:'Provider returned ticks; completeness not independently verified'})}catch(e){profile.error=String(e.message)}
+// Cache one prior trading session per profile, including Friday across the weekend.
+let sessionDay=now>=opening(today)?today:today-day
+while(!workday(sessionDay))sessionDay-=day
+const pd=previousStart(opening(sessionDay))
+const saved=JSON.parse(await readFile('data.json','utf8')).candles.profiles??{}
+candles.profiles=Object.fromEntries(Object.entries(saved).filter(([k])=>Number(k)>=today-90*day))
+const profile=candles.profiles[pd]??{from:pd,method:'Dukascopy midpoint tick count, $0.50 bins, 70% contiguous value area. Provider activity only.',periodUTC:new Date(pd).toISOString()}
+if(!candles.profiles[pd])try{
+ const ts=await fetchRows('tick',pd,pd+23*H)
+ const bins=new Map(),hours=new Set()
+ for(const [t,ask,bid] of ts){
+  if(![t,ask,bid].every(Number.isFinite)||t<pd||t>=pd+23*H||ask<bid||bid<=0)continue
+  hours.add(Math.floor((t-pd)/H))
+  const b=Math.floor(ask+bid)
+  bins.set(b,(bins.get(b)||0)+1)
+ }
+ if(hours.size!==23)throw Error('Incomplete previous session')
+ const keys=[...bins.keys()].sort((a,b)=>a-b)
+ const poc=keys.reduce((a,b)=>bins.get(b)>bins.get(a)?b:a)
+ let lo=poc,hi=poc,sum=bins.get(poc),total=[...bins.values()].reduce((a,b)=>a+b,0)
+ if(keys.at(-1)-keys[0]>20000)throw Error('Invalid tick range')
+ while(sum<total*.7){
+  const l=lo>keys[0]?(bins.get(lo-1)||0):-1,r=hi<keys.at(-1)?(bins.get(hi+1)||0):-1
+  if(r>l){hi++;sum+=r}else{lo--;sum+=l}
+ }
+ Object.assign(profile,{PDPOC:poc*.5+.25,PDVAL:lo*.5+.25,PDVAH:hi*.5+.25,ticks:total,hours:hours.size,coverage:'Ticks in all 23 hours. Individual tick completeness unverified.'})
+ candles.profiles[pd]=profile
+}catch(e){profile.error=String(e.message)}
 const liq=Object.entries(map).filter(([k,v])=>typeof v==='number').map(([level,price])=>({level,price,relativeToBid:price>quote[2]?'above':price<quote[2]?'below':'at',note:'Candidate only; sweep status not verified'}));
 const recorded=Date.now()
 const previous=JSON.parse(await readFile('data.json','utf8')).paper??[]
