@@ -1,5 +1,5 @@
 import * as dk from 'dukascopy-node';
-import {writeFile} from 'node:fs/promises';
+import {writeFile,readFile} from 'node:fs/promises';
 const now=Date.now(), day=86400000, today=Math.floor(now/day)*day;
 const monday=t=>{const d=new Date(t);return Math.floor(t/day)*day-((d.getUTCDay()+6)%7)*day};
 const base={instrument:'xauusd',format:'array',volumes:true,priceType:'bid'};
@@ -16,7 +16,15 @@ if(!quote||!quote.slice(0,3).every(Number.isFinite)||quote[1]<quote[2])throw Err
 const fixed=(rows,ms)=>agg(rows,t=>Math.floor(t/ms)*ms).filter(r=>r[0]+ms<=now);
 const weekly=agg(daily,monday).filter(r=>r[0]<monday(now));
 const monthly=agg(daily,month).filter(r=>r[0]<month(now));
-const candles={MN:monthly.slice(-60),W1:weekly.slice(-100),D1:daily.slice(-100),H4:fixed(hourly,14400000).slice(-100),H1:hourly.slice(-100),M15:fixed(minute,900000).slice(-100),M5:fixed(minute,300000).slice(-100)};
+const candles={MN:monthly.slice(-60),W1:weekly.slice(-100),D1:daily.slice(-100),H4:fixed(hourly,14400000).slice(-100),H1:hourly,M15:fixed(minute,900000),M5:fixed(minute,300000).slice(-100)};
+// Retain up to 90 days of completed bars without increasing upstream requests.
+try {
+ const old=JSON.parse(await readFile('data.json','utf8')).candles;
+ for (const key of ['H1','M15']) {
+  const rows=new Map([...old[key],...candles[key]].filter(r=>r[0]>=today-90*day).map(r=>[r[0],r]));
+  candles[key]=[...rows.values()].sort((a,b)=>a[0]-b[0]);
+ }
+} catch (err) { console.warn('No prior replay archive',err.message) }
 for(const [k,a] of Object.entries(candles)){if(!a.length||a.some(r=>!r.slice(0,5).every(Number.isFinite)||r[2]<Math.max(r[1],r[4])||r[3]>Math.min(r[1],r[4])))throw Error('Invalid '+k)}
 const map={};for(const [p,a] of [['PD',daily],['PW',weekly],['PM',monthly]]){const r=a.at(-1);map[p+'H']=r[2];map[p+'L']=r[3];map[p+' period UTC']=new Date(r[0]).toISOString()}
 const pd=daily.at(-1)[0];const profile={method:'Midpoint tick count, 0.50 bins, 70% contiguous value area; provider activity, not exchange volume',periodUTC:new Date(pd).toISOString()};
