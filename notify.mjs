@@ -33,17 +33,30 @@ export function events(feed,paper,now,seen){
   return {keys,payload:{title,body,tag:hash(keys.join()),until:Math.min(t+900000,isLimit?p.expiry:Infinity)}}
  })
 }
+let stage='loading push library'
 async function run(){
  const secret=process.env.GOLD_PUSH
  if(!secret){console.log('Waiting for phone pairing');return}
  const {default:push}=await import('web-push')
- const {subscription,publicKey,privateKey}=JSON.parse(secret)
+ stage='reading setup JSON'
+ let setup=JSON.parse(secret.trim())
+ if(typeof setup==='string')setup=JSON.parse(setup)
+ stage='checking subscription fields'
+ const {subscription,publicKey,privateKey}=setup
+ if(!subscription?.keys?.auth||!subscription.keys.p256dh||!publicKey||!privateKey)throw Error()
+ stage='validating endpoint'
  const u=new URL(subscription.endpoint)
  if(u.protocol!=='https:'||u.port||u.username||u.password||!/(^|\.)push\.apple\.com$|^fcm\.googleapis\.com$|^updates\.push\.services\.mozilla\.com$/.test(u.hostname))throw Error()
+ stage='loading pairing state'
  const send=async payload=>{
+  stage='building encrypted notification'
   const ttl=Math.min(600,Math.floor((payload.until-Date.now())/1000))
   if(ttl<=0)return false
-  await push.sendNotification(subscription,JSON.stringify(payload),{TTL:ttl,urgency:'high',topic:payload.tag,timeout:10000,vapidDetails:{subject:'https://usmankhan771-sudo.github.io/Usman-gold/',publicKey,privateKey}})
+  const options={TTL:ttl,urgency:'high',topic:payload.tag,timeout:10000,vapidDetails:{subject:'https://usmankhan771-sudo.github.io/Usman-gold/',publicKey,privateKey}}
+  push.generateRequestDetails(subscription,JSON.stringify(payload),options)
+  stage='contacting push service'
+  await push.sendNotification(subscription,JSON.stringify(payload),options)
+  stage='saving delivery state'
   return true
  }
  const read=async path=>JSON.parse(await readFile(path,'utf8'))
@@ -61,6 +74,6 @@ async function run(){
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(e=>{
- console.error('Push unavailable. Check GOLD_PUSH and subscription.',Number(e.statusCode)||'Configuration or network error')
+ console.error('Push unavailable. Check GOLD_PUSH and subscription.',stage,Number(e.statusCode)||'No HTTP status')
  process.exitCode=1
 })
