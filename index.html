@@ -1,10 +1,15 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Usman Gold · Intraday</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a1016;color:#ecf1f5;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1000px;margin:auto;padding:24px 16px 48px}header,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:24px}b{letter-spacing:2px}b,summary,#decision{color:#edc57d}button,select{font:inherit;font-weight:600;border:1px solid #3c4a56;border-radius:9px;color:inherit;background:#18232e;padding:9px 14px;cursor:pointer}button:first-child{background:#edc57d;color:#141820}section,details{background:#111b25;border:1px solid #263441;border-radius:15px;margin:12px 0;padding:19px}summary{cursor:pointer;font-weight:650}small,.muted,footer{color:#a9b9ca;font-size:13px}h1,h2,p{margin:5px 0}h1{font-size:32px}h2{font-size:18px}#decision{font-size:25px;font-weight:700}#chart{width:100%;height:185px;display:block;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.grid div{background:#0b131c;padding:11px;border-radius:9px}.grid strong{display:block;font-size:19px}#status{color:#edc57d}table{width:100%;font-size:13px;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #293743}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto;max-height:340px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8cbdb}footer{padding:10px}select{margin:10px 0} @media(max-width:580px){.grid{grid-template-columns:1fr 1fr}main{padding:16px 10px}section,details{padding:14px}button{font-size:14px}}
+#chart{height:246px;touch-action:pan-y}#controls{justify-content:flex-start;gap:6px}#controls button{padding:6px 12px;min-width:39px}#controls button:disabled{opacity:.42}#ohlc{font-size:13px;color:#e5c58c}#quality{font-size:14px}#coverage{width:100%}section details{padding:12px}#span{display:block}input{accent-color:#edc57d}
 </style>
 <main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
 <section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
-<canvas id="chart" aria-label="Last 48 completed 15-minute bid candles"></canvas><div class="line muted"><span>M15 · Completed bid candles</span><span id="span"></span></div></section>
+<div class="line"><select id="frame" aria-label="Chart period"><option>M1</option><option>M5</option><option selected>M15</option><option>H1</option><option>H4</option><option>D1</option><option>W1</option><option>MN</option></select><small><label><input type="checkbox" id="overlay" checked> Primary plan levels</label></small></div>
+<canvas id="chart" aria-label="Completed bid candles. Tap a candle for prices."></canvas>
+<div id="controls" class="line"><button id="older" aria-label="Older bars">‹</button><button id="newer" aria-label="Newer bars">›</button><button id="latest">Latest</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<p id="ohlc"></p><small id="span"></small><p class="muted">Tap a candle for prices. Plan lines appear in range on the latest view.</p>
+<details><summary id="quality">Feed health</summary><p class="muted" id="checks"></p><div class="scroll"><table><thead><tr><th>Frame</th><th>Bars</th><th>Latest open · PKT</th></tr></thead><tbody id="coverage"></tbody></table></div></details></section>
 <section><div class="line"><small>INTRADAY LIMITS · PAPER TEST</small><small>23 hours · 8 paper strategies + S9 watch</small></div><div id="decision">NO TRADE</div><p id="why"></p><div class="grid" id="levels"></div><p id="context" class="muted"></p><p id="prior" class="muted"></p><div id="more"></div><p id="hours"></p><small>Sunday to Thursday opens at 18:00 New York time. Exit and cancel pending orders by 17:00 New York time the next day. Check ChatGPT notifications for hourly alerts. Fast moves can be missed.</small></section>
 <section style="border-top:2px solid #edc57d">
 <div class="line"><h2>S9 · ICT BA Asian Model</h2><small>PART 1 · WATCH ONLY</small></div>
@@ -18,7 +23,7 @@
 <p class="muted" id="summary"></p>
 <div class="scroll"><table><thead><tr><th>Strategy</th><th>Closed</th><th>Net R</th><th>Avg R</th><th>Win %</th><th>TP</th><th>SL</th><th>Time exit</th><th>Max DD (R)</th><th>Open</th><th>Pending</th><th>Unfilled</th><th>Unclear</th><th>Signals</th></tr></thead><tbody id="scores"></tbody></table></div>
 <small>Swipe for more columns. Each strategy is scored separately, even when levels overlap. Early results can change quickly.</small>
-<details><summary>How scoring works</summary><p>Starting 14 Dec 2026 PKT, each setup enters the log when the scheduled feed first sees it. Hourly notifications may arrive later or miss it. We simulate bid touches from the next full minute, with $0.60/oz estimated costs. If both exits are touched, SL takes priority.</p><p>1R is the estimated loss at the initial stop. Win % counts profitable closed trades including exits at the session close. Max DD measures the largest decline from a peak in cumulative closed R within this period. Unfilled, open, ambiguous and missing-data cases do not affect returns. Actual fills and slippage may differ.</p></details>
+<details><summary>How scoring works</summary><p>Starting 14 Dec 2026 PKT, each setup enters the log when the scheduled feed first sees it. Hourly notifications may arrive later or miss it. From the next full minute, buys enter on ask and exit on bid. Sells use the reverse. The model keeps a conservative $0.60/oz allowance in addition to the observed spread. Conflicting exits or entry and target in one minute are marked unclear.</p><p>1R is the estimated loss at the initial stop. Win % counts profitable closed trades including exits at the session close. Max DD measures the largest decline from a peak in cumulative closed R within this period. Unfilled, open, ambiguous and missing-data cases do not affect returns. Actual fills and slippage may differ.</p></details>
 <details><summary>Forward paper log</summary><div class="scroll"><table><thead><tr><th>First seen · PKT</th><th>Strategy</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th><th>Status</th><th>Net R</th></tr></thead><tbody id="journal"></tbody></table></div></details></section>
 <details><summary>Eight strategies and exit rules</summary>
 <h2>S1 · Supply &amp; Demand</h2><p>Use the last full UTC weekday’s direction, reconstructed from at least 21 hourly bars. Look for a completed H4 close beyond the preceding three H4 bars with a body of at least 55% of its range.</p>
@@ -38,23 +43,62 @@
 <details><summary>Market map and liquidity candidates</summary><pre id="map"></pre><pre id="liq"></pre><small>Check period dates. Older provider levels can lag the reconstructed daily candles. Historical levels do not verify resting orders.</small></details>
 <details><summary>Candles · UTC · Latest 300 per frame</summary><select id="tf" aria-label="Timeframe"></select><div class="scroll"><table><thead><tr><th>UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="rows"></tbody></table></div></details>
 <details><summary>Tick profile</summary><pre id="profile"></pre></details>
-<footer>Dukascopy snapshots · Page checks for updates every minute while open. No streaming, broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script type="module">
-import {references,summary,H,D,Q,day,high,low,opening,workday,session,signals} from './engine.js?v=8'
+<footer>Dukascopy · Five-minute refresh schedule, subject to delays. Page checks for updates every minute while open. No streaming, broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script type="module">
+import {references,summary,H,D,Q,day,high,low,opening,workday,session,signals} from './engine.js?v=phase1'
 const el=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—',pkt=t=>new Date(t+5*H).toISOString().slice(0,16).replace('T',' ')+' PKT'
 let data,analysis,busy=false
 function table(id,rows){
  el(id).replaceChildren(...rows.map(row=>{const tr=document.createElement('tr');for(const v of row){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}))
 }
-function candles(){table('rows',data?.candles[el('tf').value].slice(-300).reverse().map(r=>[new Date(r[0]).toISOString().slice(0,16).replace('T',' '),...r.slice(1,5).map(fmt),fmt(r[5])])||[])}
+function candles(){table('rows',data?.candles[el('tf').value]?.slice(-300).reverse().map(r=>[new Date(r[0]).toISOString().slice(0,16).replace('T',' '),...r.slice(1,5).map(fmt),fmt(r[5])])||[])}
+let shift=0,zoom=48,plans=[]
+const series=()=>data?.candles[el('frame').value]||[]
 function chart(){
- const canvas=el('chart'),w=canvas.clientWidth,h=185,x=canvas.getContext('2d')
+ const canvas=el('chart'),w=canvas.clientWidth,h=246,x=canvas.getContext('2d')
  canvas.width=w*2;canvas.height=h*2;x.scale(2,2)
- if(!data)return
- const a=data.candles.M15.slice(-48),hi=high(a),lo=low(a),step=(w-57)/a.length,y=p=>10+(hi-p)*165/(hi-lo||1)
+ const all=series()
+ el('span').textContent=''
+ el('ohlc').textContent=''
+ if(!all.length){el('span').textContent='Awaiting candles';return}
+ shift=Math.max(0,Math.min(shift,all.length-zoom))
+ const end=all.length-shift,a=all.slice(Math.max(0,end-zoom),end)
+ const pad=Math.max(.01,(high(a)-low(a))*.06),hi=high(a)+pad,lo=low(a)-pad
+ const step=(w-65)/a.length,y=p=>10+(hi-p)*214/(hi-lo)
  x.font='11px system-ui'
- for(let i=0;i<5;i++){const p=lo+(hi-lo)*i/4;x.fillStyle='#293744';x.fillRect(0,y(p),w-55,1);x.fillStyle='#adbdcc';x.fillText(fmt(p),w-50,y(p)+4)}
+ for(let i=0;i<5;i++){const p=lo+(hi-lo)*i/4;x.fillStyle='#293744';x.fillRect(0,y(p),w-62,1);x.fillStyle='#adbdcc';x.fillText(fmt(p),w-60,y(p)+4)}
  a.forEach(([,o,h,l,c],i)=>{const u=(i+.5)*step;x.fillStyle=c>=o?'#54d2ae':'#ef847b';x.fillRect(u,y(h),1,y(l)-y(h));x.fillRect(u-step*.32,Math.min(y(o),y(c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))})
- el('span').textContent=pkt(a.at(-1)[0]+Q)
+ for(const i of [0,Math.floor(a.length/2),a.length-1]){
+  const t=pkt(a[i][0]);x.fillStyle='#a9b9ca';x.fillText(hiTime()?t.slice(2,10):t.slice(11,16),i===0?0:i===a.length-1?w-114:(w-105)/2,243)
+ }
+ function hiTime(){return ['MN','W1','D1','H4','H1'].includes(el('frame').value)}
+ const p=plans[0]
+ if(p&&!shift&&el('overlay').checked){
+  x.setLineDash([4,4])
+  for(const [label,value,color] of [['Entry',p.entry,'#edc57d'],['SL',p.sl,'#ef847b'],['TP',p.tp,'#54d2ae']]){
+   if(value<lo||value>hi)continue
+   x.strokeStyle=color;x.beginPath();x.moveTo(0,y(value));x.lineTo(w-65,y(value));x.stroke()
+   x.fillStyle='#0a1016';x.fillRect(0,y(value)-8,87,16);x.fillStyle=color;x.fillText(label+' '+fmt(value),3,y(value)+4)
+  }
+ }
+ el('span').textContent=pkt(a[0][0]).slice(0,16)+' → '+pkt(a.at(-1)[0])
+ const inspect=i=>{const [t,o,h,l,c]=a[i];el('ohlc').textContent=pkt(t)+' · O '+fmt(o)+'  H '+fmt(h)+'  L '+fmt(l)+'  C '+fmt(c)}
+ inspect(a.length-1)
+ canvas.onpointermove=canvas.onpointerdown=e=>inspect(Math.min(a.length-1,Math.max(0,Math.floor(e.offsetX/step))))
+ el('older').disabled=shift+zoom>=all.length;el('latest').disabled=el('newer').disabled=!shift
+}
+for(const id of ['older','newer','latest','plus','minus','overlay','frame'])el(id).onchange=el(id).onclick=()=>{
+ if(id==='older')shift+=Math.floor(zoom/2)
+ if(id==='newer')shift-=Math.floor(zoom/2)
+ if(id==='latest'||id==='frame')shift=0
+ if(id==='plus')zoom=Math.max(12,zoom/2)
+ if(id==='minus')zoom=Math.min(192,zoom*2)
+ chart()
+}
+function healthView(block){
+ const c=data.candles,g=data.health
+ el('quality').textContent=(block==='Session closed'?'Session closed':g?.block||block||(!g?'Awaiting upgraded feed':g.warnings.length?'Partial feed':'Feed current'))+' · Snapshot '+pkt(Date.parse(data.generatedUTC))
+ el('checks').textContent=g?'Session minutes missing '+g.missing+' · Duplicates removed '+g.duplicates+' · Invalid rows rejected '+g.invalid+' · Last ask bar '+(g.lastAsk?pkt(g.lastAsk):'unavailable')+(g.warnings.length?' · Check '+g.warnings.join(', '):''):'Coverage checks start on the next successful snapshot.'
+ table('coverage',['M1','M5','M15','H1','H4','D1','W1','MN'].map(k=>[k,c[k]?.length||0,c[k]?.length?pkt(c[k].at(-1)[0]):'Waiting']))
 }
 function asiaWatch(rows,start,now,pd){
  const m=60000,begin=start+2*H,end=start+6*H
@@ -110,6 +154,7 @@ function renderAsia(w){
 function show(){
  const now=Date.now(),d=day(now),c=data.candles,[ts,ask,bid]=data.quote,age=now-ts,spread=ask-bid
  const r=signals(data,now),block=r.block
+ plans=r.active;healthView(block)
  let next=opening(d)
  if(next<=now)next=opening(d+D)
  while(!workday(next))next=opening(day(next)+D)
@@ -163,6 +208,7 @@ function historyTable(){
  }
  table('history',rows.length?rows:[['No complete session yet']])
 }
+let stamp
 async function load(){
  if(busy)return
  busy=true
@@ -171,21 +217,19 @@ async function load(){
   if(!response.ok)throw Error()
   const v=await response.json()
   if(!v.quote.slice(0,3).every(Number.isFinite)||v.quote[1]<v.quote[2]||!['H1','M15','M5'].every(k=>v.candles[k]?.length&&v.candles[k].every((b,i,a)=>b.length>=5&&b.slice(0,5).every(Number.isFinite)&&(!i||b[0]>a[i-1][0]))))throw Error()
-  data=v;show();chart();candles();scorecard();historyTable()
+  if(data&&stamp===v.generatedUTC){show();chart();return}
+  stamp=v.generatedUTC;data=v;show();chart();candles();scorecard();historyTable()
   for(const k of ['map','liq','profile'])el(k).textContent=JSON.stringify(data[k],null,2)
  }catch{
-  data=null;analysis=null;chart()
+  data=null;analysis=null;plans=[];chart();el('quality').textContent='Feed unavailable'
   renderAsia({times:'',status:'Snapshot unavailable',levels:[],events:[],fib:[]})
-  for(const k of ['prior','scores','journal','summary','levels','more','hours','context','rows','quote','stamp','history','span','map','liq','profile'])el(k).replaceChildren()
+  for(const k of ['coverage','checks','prior','scores','journal','summary','levels','more','hours','context','rows','quote','stamp','history','span','map','liq','profile'])el(k).replaceChildren()
   el('price').textContent='—';el('decision').textContent='NO TRADE';el('status').textContent='Feed unavailable';el('why').textContent='Refresh to retry.'
  }finally{busy=false}
 }
-for(const f of ['MN','W1','D1','H4','H1','M15','M5'])el('tf').add(new Option(f,f))
+for(const f of ['MN','W1','D1','H4','H1','M15','M5','M1'])el('tf').add(new Option(f,f))
 el('tf').value='H1';el('tf').onchange=candles;el('refresh').onclick=load
 el('copy').onclick=async()=>{if(!data)return;show();try{await navigator.clipboard.writeText(JSON.stringify({analysis,...data},null,2));el('copy').textContent='Copied';setTimeout(()=>el('copy').textContent='Copy analysis',1800)}catch{alert('Clipboard unavailable')}}
 window.onresize=chart;document.onvisibilitychange=()=>{if(!document.hidden){if(data)show();load()}}
-setInterval(()=>{if(data)show()},10000);setInterval(load,60000);load()
+setInterval(()=>{if(data){show();chart()}},30000);setInterval(load,60000);load()
 </script></html>
-
-
-
