@@ -1,12 +1,12 @@
 {
   "start": 1797202800000,
   "expiry": 1797285600000,
-  "quoteUTC": "2026-12-14T17:59:35.412Z",
-  "bid": 3663.065,
-  "ask": 3663.415,
+  "quoteUTC": "2026-12-14T19:18:42.102Z",
+  "bid": 3663.615,
+  "ask": 3664.035,
   "active": [],
-  "reason": "No fresh setup across the eight strategies",
+  "reason": "No untouched pending entries",
   "bias": "Bullish",
   "adr": 112.98010000000004,
-  "atr": 16.76614285714283
+  "atr": 17.206857142857093
 }
