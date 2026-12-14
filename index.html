@@ -6,6 +6,9 @@
 #chart{height:246px;touch-action:pan-y}#controls{justify-content:flex-start;gap:6px}#controls button{padding:6px 12px;min-width:39px}#controls button:disabled{opacity:.42}#ohlc{font-size:13px;color:#e5c58c}#quality{font-size:14px}#coverage{width:100%}section details{padding:12px}#span{display:block}input{accent-color:#edc57d}
 </style>
 <main><header><div><b>◈ USMAN GOLD</b><br><small>XAUUSD &nbsp; / &nbsp; Intraday 6.3</small></div><div class="buttons"><button id="refresh">Refresh snapshot</button><button id="copy">Copy analysis</button></div></header>
+<section style="border-top:2px solid #edc57d"><div class="line"><b>GOLD · USD / OZ</b><small>Spot reference · Gold API</small></div>
+<h1 id="spotValue">—</h1><div id="spotTime" role="status">Checking spot price…</div>
+<small>Checks every 15 seconds while open. XM may differ. Charts and paper limits use the separate snapshot below.</small></section>
 <details id="pushPanel"><summary>Phone alerts · Web Push</summary>
 <p id="pushStatus" role="status">Checking notification support…</p>
 <p class="muted">New paper limits, fills, TP, SL, cancellations and time exits after successful scans. One paired phone. Prices may appear on your lock screen.</p>
@@ -17,7 +20,7 @@
 <p>4. A single server test should arrive after the next successful scan. To test sooner, open <a href="https://github.com/usmankhan771-sudo/Usman-gold/actions/workflows/refresh.yml" target="_blank" rel="noopener noreferrer">Gold snapshot</a> and select Run workflow on main.</p>
 </div><button id="off" hidden>Unsubscribe this phone</button></details>
 
-<section><div class="line"><div><small>SPOT GOLD · USD / OZ</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
+<section><div class="line"><div><small>DUKASCOPY · CHART &amp; SIGNAL SNAPSHOT</small><h1 id="price">—</h1><div id="quote" class="muted"></div></div><div><div id="status" role="status">Checking feed…</div><small id="stamp"></small></div></div>
 <div class="line"><select id="frame" aria-label="Chart period"><option>M1</option><option>M5</option><option selected>M15</option><option>H1</option><option>H4</option><option>D1</option><option>W1</option><option>MN</option></select><small><label><input type="checkbox" id="overlay" checked> Primary plan levels</label></small></div>
 <canvas id="chart" aria-label="Completed bid candles. Tap a candle for prices."></canvas>
 <div id="controls" class="line"><button id="older" aria-label="Older bars">‹</button><button id="newer" aria-label="Newer bars">›</button><button id="latest">Latest</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
@@ -56,7 +59,7 @@
 <details><summary>Market map and liquidity candidates</summary><pre id="map"></pre><pre id="liq"></pre><small>Check period dates. Older provider levels can lag the reconstructed daily candles. Historical levels do not verify resting orders.</small></details>
 <details><summary>Candles · UTC · Latest 300 per frame</summary><select id="tf" aria-label="Timeframe"></select><div class="scroll"><table><thead><tr><th>UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="rows"></tbody></table></div></details>
 <details><summary>Tick profile</summary><pre id="profile"></pre></details>
-<footer>Dukascopy · Five-minute refresh schedule, subject to delays. Page checks for updates every minute while open. No streaming, broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script type="module">
+<footer>Dukascopy · Five-minute refresh schedule, subject to delays. Page checks for updates every minute while open. Gold API spot is display only. No broker connection or automatic orders. Experimental rules, no verified win rate.</footer></main><script type="module">
 import {references,summary,H,D,Q,day,high,low,opening,workday,session,signals} from './engine.js?v=phase1'
 const el=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—',pkt=t=>new Date(t+5*H).toISOString().slice(0,16).replace('T',' ')+' PKT'
 let data,analysis,busy=false
@@ -172,13 +175,13 @@ function show(){
  if(next<=now)next=opening(d+D)
  while(!workday(next))next=opening(day(next)+D)
  el('hours').textContent=block==='Session closed'?'Next session opens '+pkt(next):'Session '+pkt(r.start)+' to '+pkt(r.expiry)
- el('price').textContent=fmt(bid)
- el('quote').textContent='Bid  /  Ask '+fmt(ask)+'  ·  Spread '+fmt(spread)
- el('status').textContent=(block||'Snapshot')+' · '+Math.floor(age/60000)+' min old'
+ el('price').textContent=age>=0&&age<=60000?fmt(bid):'—'
+ el('quote').textContent='Saved bid '+fmt(bid)+' / Ask '+fmt(ask)+'  ·  Spread '+fmt(spread)
+ el('status').textContent=(age<0?'Invalid timestamp':(block||(age>60000?'Delayed snapshot':'Snapshot'))+' · '+Math.floor(age/60000)+' min old')
  el('stamp').textContent=pkt(ts)
  const {pd,profile:v,from}=references(c,block==='Session closed'?next:r.start)
  el('prior').textContent='Prior session · '+pkt(from)+' open · S7 '+(pd?'High '+fmt(high(pd))+' / Low '+fmt(low(pd)):'waiting for 23 hourly bars')+' · S8 '+(v?'Tick profile · VAL '+fmt(v.PDVAL)+' / POC '+fmt(v.PDPOC)+' / VAH '+fmt(v.PDVAH):'waiting for a matching tick profile')
- renderAsia(asiaWatch(data.asiaMinutes,block==='Session closed'?next:r.start,now,pd))
+ renderAsia(block?{times:'',status:'Watch paused · '+block,levels:[],events:[],fib:[]}:asiaWatch(data.asiaMinutes,r.start,now,pd))
  const cards=new Map()
  for(const q of r.active){
   const key=[q.s,q.entry,q.sl,q.tp,q.expiry].join('/')
@@ -221,6 +224,25 @@ function historyTable(){
  }
  table('history',rows.length?rows:[['No complete session yet']])
 }
+let spot=null,spotPending=false
+function drawSpot(){
+ const age=spot?Date.now()-spot.ts:Infinity
+ const ok=age>=0&&age<=60000
+ el('spotValue').textContent=ok?fmt(spot.price):'—'
+ el('spotTime').textContent=ok?pkt(spot.ts)+' · '+Math.floor(age/1000)+' seconds old':'Fresh spot unavailable · Check XM MT5'
+}
+async function checkSpot(){
+ if(document.hidden||spotPending)return
+ spotPending=true
+ try{
+  const response=await fetch('https://api.gold-api.com/price/XAU',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)})
+  if(!response.ok)throw Error()
+  const q=await response.json(),ts=Date.parse(q.updatedAt),now=Date.now()
+  if(q.symbol!=='XAU'||!Number.isFinite(q.price)||q.price<=0||!Number.isFinite(ts)||ts>now||now-ts>60000)throw Error()
+  if(!spot||ts>=spot.ts)spot={ts,price:q.price}
+ }catch{spot=null}
+ finally{spotPending=false;drawSpot()}
+}
 let stamp
 async function load(){
  if(busy)return
@@ -241,8 +263,13 @@ async function load(){
  }finally{busy=false}
 }
 for(const f of ['MN','W1','D1','H4','H1','M15','M5','M1'])el('tf').add(new Option(f,f))
-el('tf').value='H1';el('tf').onchange=candles;el('refresh').onclick=load
+el('tf').value='H1';el('tf').onchange=candles;el('refresh').onclick=()=>{checkSpot();load()}
 el('copy').onclick=async()=>{if(!data)return;show();try{await navigator.clipboard.writeText(JSON.stringify({analysis,...data},null,2));el('copy').textContent='Copied';setTimeout(()=>el('copy').textContent='Copy analysis',1800)}catch{alert('Clipboard unavailable')}}
-window.onresize=chart;document.onvisibilitychange=()=>{if(!document.hidden){if(data)show();load()}}
-setInterval(()=>{if(data){show();chart()}},30000);setInterval(load,60000);load()
+window.onresize=chart
+function resumeGold(){if(!document.hidden){drawSpot();checkSpot();if(data)show();load()}}
+document.onvisibilitychange=resumeGold
+window.addEventListener('pageshow',resumeGold)
+setInterval(()=>{if(!document.hidden)drawSpot()},1000)
+setInterval(checkSpot,15000);checkSpot()
+setInterval(()=>{if(data){show();chart()}},30000);setInterval(()=>{if(!document.hidden)load()},60000);load()
 </script></html>
