@@ -1,9 +1,9 @@
 {
   "start": 1797375600000,
   "expiry": 1797458400000,
-  "quoteUTC": "2026-12-16T12:30:36.558Z",
-  "bid": 3656.315,
-  "ask": 3656.795,
+  "quoteUTC": "2026-12-16T13:30:33.665Z",
+  "bid": 3631.595,
+  "ask": 3632.305,
   "active": [],
-  "block": "Waiting for M15 close"
+  "block": "Spread outside allowance"
 }
