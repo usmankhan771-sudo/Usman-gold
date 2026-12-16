@@ -1,12 +1,9 @@
 {
   "start": 1797375600000,
   "expiry": 1797458400000,
-  "quoteUTC": "2026-12-16T20:23:28.427Z",
-  "bid": 3647.725,
-  "ask": 3648.155,
+  "quoteUTC": "2026-12-16T21:00:16.605Z",
+  "bid": 3655.088,
+  "ask": 3655.545,
   "active": [],
-  "reason": "No untouched pending entries",
-  "bias": "Bullish",
-  "adr": 110.9031,
-  "atr": 17.53414285714293
+  "block": "Waiting for M15 close"
 }
