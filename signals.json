@@ -1,12 +1,12 @@
 {
   "start": 1797375600000,
   "expiry": 1797458400000,
-  "quoteUTC": "2026-12-16T03:20:09.792Z",
-  "bid": 3689.805,
-  "ask": 3690.405,
+  "quoteUTC": "2026-12-16T04:01:42.238Z",
+  "bid": 3688.265,
+  "ask": 3688.745,
   "active": [],
-  "reason": "Too little room for 2R before resistance, support or the range cap",
+  "reason": "No fresh setup across the eight strategies",
   "bias": "Bullish",
   "adr": 110.9031,
-  "atr": 18.81107142857143
+  "atr": 18.900357142857143
 }
