@@ -1,12 +1,29 @@
 {
   "start": 1797375600000,
   "expiry": 1797458400000,
-  "quoteUTC": "2026-12-16T16:59:25.201Z",
-  "bid": 3623.825,
-  "ask": 3624.135,
-  "active": [],
-  "reason": "Too little room for 2R before resistance, support or the range cap",
+  "quoteUTC": "2026-12-16T17:28:31.786Z",
+  "bid": 3624.475,
+  "ask": 3624.845,
+  "active": [
+    {
+      "strategyId": "S2",
+      "strategy": "Liquidity Sweep",
+      "entry": 3617.25,
+      "sl": 3609.78,
+      "tp": 3634,
+      "s": 1,
+      "risk": 8.0699999999998,
+      "cost": 0.6,
+      "dist": 7.7150000000001455,
+      "t": 1797440400000,
+      "base": 1797436800000,
+      "expiry": 1797458400000,
+      "id": "S2-1797436800000-BUY",
+      "state": "Pending"
+    }
+  ],
+  "reason": "No untouched pending entries",
   "bias": "Bullish",
   "adr": 110.9031,
-  "atr": 16.882285714285736
+  "atr": 16.700000000000045
 }
