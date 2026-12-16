@@ -1,9 +1,9 @@
 {
   "start": 1797375600000,
   "expiry": 1797458400000,
-  "quoteUTC": "2026-12-16T16:18:09.434Z",
-  "bid": 3624.484,
-  "ask": 3624.945,
+  "quoteUTC": "2026-12-16T16:59:25.201Z",
+  "bid": 3623.825,
+  "ask": 3624.135,
   "active": [],
   "reason": "Too little room for 2R before resistance, support or the range cap",
   "bias": "Bullish",
