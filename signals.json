@@ -1,9 +1,12 @@
 {
   "start": 1797462000000,
   "expiry": 1797544800000,
-  "quoteUTC": "2026-12-17T06:00:28.690Z",
-  "bid": 3676.545,
-  "ask": 3677.098,
+  "quoteUTC": "2026-12-17T06:50:00.911Z",
+  "bid": 3683.165,
+  "ask": 3683.745,
   "active": [],
-  "block": "Waiting for M15 close"
+  "reason": "First touch already used",
+  "bias": "Bearish",
+  "adr": 109.03489999999996,
+  "atr": 15.66150000000003
 }
