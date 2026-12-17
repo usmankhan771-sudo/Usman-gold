@@ -1,12 +1,12 @@
 {
   "start": 1797462000000,
   "expiry": 1797544800000,
-  "quoteUTC": "2026-12-17T17:33:06.181Z",
-  "bid": 3699.813,
-  "ask": 3700.195,
+  "quoteUTC": "2026-12-17T18:06:00.911Z",
+  "bid": 3711.635,
+  "ask": 3711.925,
   "active": [],
-  "reason": "First touch already used",
+  "reason": "Too little room for 2R before resistance, support or the range cap",
   "bias": "Bearish",
   "adr": 109.03489999999996,
-  "atr": 12.802428571428534
+  "atr": 14.318142857142837
 }
