@@ -1,12 +1,9 @@
 {
   "start": 1797462000000,
   "expiry": 1797544800000,
-  "quoteUTC": "2026-12-17T18:06:00.911Z",
-  "bid": 3711.635,
-  "ask": 3711.925,
+  "quoteUTC": "2026-12-17T18:45:57.075Z",
+  "bid": 3703.248,
+  "ask": 3703.635,
   "active": [],
-  "reason": "Too little room for 2R before resistance, support or the range cap",
-  "bias": "Bearish",
-  "adr": 109.03489999999996,
-  "atr": 14.318142857142837
+  "block": "Waiting for M15 close"
 }
