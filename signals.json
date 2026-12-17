@@ -1,9 +1,9 @@
 {
   "start": 1797462000000,
   "expiry": 1797544800000,
-  "quoteUTC": "2026-12-17T10:06:35.216Z",
-  "bid": 3681.955,
-  "ask": 3682.345,
+  "quoteUTC": "2026-12-17T10:46:07.261Z",
+  "bid": 3680.025,
+  "ask": 3680.415,
   "active": [],
   "reason": "First touch already used",
   "bias": "Bearish",
