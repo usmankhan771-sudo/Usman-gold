@@ -1,27 +1,10 @@
 {
   "start": 1797548400000,
   "expiry": 1797631200000,
-  "quoteUTC": "2026-12-18T11:19:21.763Z",
-  "bid": 3650.195,
-  "ask": 3650.595,
-  "active": [
-    {
-      "strategyId": "S2",
-      "strategy": "Liquidity Sweep",
-      "entry": 3647.47,
-      "sl": 3640.6,
-      "tp": 3663.02,
-      "s": 1,
-      "risk": 7.4699999999998905,
-      "cost": 0.6,
-      "dist": 6.705000000000382,
-      "t": 1797591600000,
-      "base": 1797588000000,
-      "expiry": 1797631200000,
-      "id": "S2-1797588000000-BUY",
-      "state": "Pending"
-    }
-  ],
+  "quoteUTC": "2026-12-18T11:57:10.923Z",
+  "bid": 3650.385,
+  "ask": 3650.845,
+  "active": [],
   "reason": "No untouched pending entries",
   "bias": "Bullish",
   "adr": 101.63269999999997,
