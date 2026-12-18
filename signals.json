@@ -5,8 +5,5 @@
   "bid": 3657.625,
   "ask": 3658.215,
   "active": [],
-  "reason": "No untouched pending entries",
-  "bias": "Bullish",
-  "adr": 101.63269999999997,
-  "atr": 12.681785714285752
+  "block": "Session closed"
 }
