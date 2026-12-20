@@ -1,9 +1,12 @@
 {
-  "start": 1797721200000,
-  "expiry": 1797804000000,
-  "quoteUTC": "2026-12-18T21:57:03.932Z",
-  "bid": 3657.625,
-  "ask": 3658.215,
+  "start": 1797807600000,
+  "expiry": 1797890400000,
+  "quoteUTC": "2026-12-20T23:22:26.871Z",
+  "bid": 3665.445,
+  "ask": 3666.012,
   "active": [],
-  "block": "Session closed"
+  "reason": "First touch already used",
+  "bias": "Bearish",
+  "adr": 93.50220000000004,
+  "atr": 13.067142857142894
 }
