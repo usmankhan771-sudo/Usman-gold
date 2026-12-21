@@ -1,12 +1,9 @@
 {
   "start": 1797807600000,
   "expiry": 1797890400000,
-  "quoteUTC": "2026-12-21T20:08:19.947Z",
-  "bid": 3614.755,
-  "ask": 3615.135,
+  "quoteUTC": "2026-12-21T20:45:48.774Z",
+  "bid": 3616.545,
+  "ask": 3616.905,
   "active": [],
-  "reason": "No fresh setup across the eight strategies",
-  "bias": "Bearish",
-  "adr": 93.50220000000004,
-  "atr": 11.327571428571348
+  "block": "Waiting for M15 close"
 }
