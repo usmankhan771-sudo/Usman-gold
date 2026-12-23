@@ -1,9 +1,9 @@
 {
-  "start": 1797980400000,
-  "expiry": 1798063200000,
-  "quoteUTC": "2026-12-23T21:32:40.433Z",
-  "bid": 3622.635,
-  "ask": 3622.95,
+  "start": 1798066800000,
+  "expiry": 1798149600000,
+  "quoteUTC": "2026-12-23T23:24:15.648Z",
+  "bid": 3627.916,
+  "ask": 3628.66,
   "active": [],
-  "block": "Session closed"
+  "block": "Spread outside allowance"
 }
