@@ -1,12 +1,30 @@
 {
   "start": 1797980400000,
   "expiry": 1798063200000,
-  "quoteUTC": "2026-12-23T09:58:32.607Z",
-  "bid": 3602.565,
-  "ask": 3603.024,
-  "active": [],
-  "reason": "First touch already used",
+  "quoteUTC": "2026-12-23T10:41:26.414Z",
+  "bid": 3608.685,
+  "ask": 3608.922,
+  "active": [
+    {
+      "setup": "Rejection",
+      "strategyId": "S8",
+      "strategy": "Volume Profile",
+      "entry": 3611.75,
+      "sl": 3615.89,
+      "tp": 3601.66,
+      "s": -1,
+      "risk": 4.739999999999872,
+      "cost": 0.6,
+      "dist": 8.9050000000002,
+      "t": 1798020000000,
+      "base": 1798016400000,
+      "expiry": 1798063200000,
+      "id": "S8-1798016400000-SELL",
+      "state": "Pending"
+    }
+  ],
+  "reason": "No untouched pending entries",
   "bias": "Bearish",
   "adr": 94.69409999999998,
-  "atr": 11.09528571428567
+  "atr": 11.425785714285666
 }
