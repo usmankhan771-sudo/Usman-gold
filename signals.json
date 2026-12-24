@@ -1,12 +1,9 @@
 {
   "start": 1798066800000,
   "expiry": 1798149600000,
-  "quoteUTC": "2026-12-23T23:56:00.242Z",
-  "bid": 3617.715,
-  "ask": 3618.275,
+  "quoteUTC": "2026-12-24T00:32:42.368Z",
+  "bid": 3616.135,
+  "ask": 3616.77,
   "active": [],
-  "reason": "First touch already used",
-  "bias": "Bearish",
-  "adr": 94.69409999999998,
-  "atr": 13.249571428571373
+  "block": "Spread outside allowance"
 }
