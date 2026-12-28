@@ -1,9 +1,9 @@
 {
   "start": 1798412400000,
   "expiry": 1798495200000,
-  "quoteUTC": "2026-12-28T21:15:53.561Z",
-  "bid": 3594.815,
-  "ask": 3595.335,
+  "quoteUTC": "2026-12-28T21:52:36.305Z",
+  "bid": 3593.735,
+  "ask": 3594.215,
   "active": [],
-  "block": "Waiting for M15 close"
+  "reason": "Insufficient completed hours"
 }
