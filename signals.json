@@ -1,9 +1,9 @@
 {
   "start": 1798412400000,
   "expiry": 1798495200000,
-  "quoteUTC": "2026-12-28T14:43:41.608Z",
-  "bid": 3586.045,
-  "ask": 3586.623,
+  "quoteUTC": "2026-12-28T15:29:05.973Z",
+  "bid": 3589.025,
+  "ask": 3589.552,
   "active": [],
   "reason": "Insufficient completed hours"
 }
