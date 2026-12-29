@@ -1,9 +1,9 @@
 {
-  "start": 1798498800000,
-  "expiry": 1798581600000,
-  "quoteUTC": "2026-12-29T21:35:26.306Z",
-  "bid": 3542.215,
-  "ask": 3542.743,
+  "start": 1798585200000,
+  "expiry": 1798668000000,
+  "quoteUTC": "2026-12-29T23:15:18.869Z",
+  "bid": 3542.655,
+  "ask": 3543.235,
   "active": [],
-  "block": "Session closed"
+  "block": "Stale snapshot"
 }
