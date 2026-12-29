@@ -1,12 +1,46 @@
 {
   "start": 1798498800000,
   "expiry": 1798581600000,
-  "quoteUTC": "2026-12-29T14:17:00.215Z",
-  "bid": 3590.115,
-  "ask": 3590.555,
-  "active": [],
+  "quoteUTC": "2026-12-29T15:01:47.468Z",
+  "bid": 3574.105,
+  "ask": 3574.575,
+  "active": [
+    {
+      "strategyId": "S3",
+      "strategy": "Breakout & Retest",
+      "entry": 3583.38,
+      "sl": 3595.73,
+      "tp": 3556.87,
+      "s": -1,
+      "risk": 12.949999999999909,
+      "cost": 0.6,
+      "dist": 8.78500000000031,
+      "t": 1798556400000,
+      "base": 1798552800000,
+      "expiry": 1798581600000,
+      "id": "S3-1798552800000-SELL",
+      "state": "Pending"
+    },
+    {
+      "setup": "Continuation",
+      "strategyId": "S8",
+      "strategy": "Volume Profile",
+      "entry": 3586.25,
+      "sl": 3595.73,
+      "tp": 3565.48,
+      "s": -1,
+      "risk": 10.080000000000018,
+      "cost": 0.6,
+      "dist": 11.6550000000002,
+      "t": 1798556400000,
+      "base": 1798552800000,
+      "expiry": 1798581600000,
+      "id": "S8-1798552800000-SELL",
+      "state": "Pending"
+    }
+  ],
   "reason": "No untouched pending entries",
   "bias": "Bearish",
   "adr": 76.58609999999999,
-  "atr": 13.20971428571436
+  "atr": 13.833000000000052
 }
