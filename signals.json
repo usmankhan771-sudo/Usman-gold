@@ -1,12 +1,12 @@
 {
   "start": 1798585200000,
   "expiry": 1798668000000,
-  "quoteUTC": "2026-12-30T03:57:25.306Z",
-  "bid": 3550.125,
-  "ask": 3550.635,
+  "quoteUTC": "2026-12-30T04:46:55.867Z",
+  "bid": 3549.875,
+  "ask": 3550.405,
   "active": [],
   "reason": "Entry outside the intraday reach filter",
   "bias": "Bearish",
   "adr": 75.44770000000003,
-  "atr": 12.25850000000001
+  "atr": 12.509214285714279
 }
