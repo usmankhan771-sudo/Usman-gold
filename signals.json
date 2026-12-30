@@ -1,12 +1,28 @@
 {
   "start": 1798585200000,
   "expiry": 1798668000000,
-  "quoteUTC": "2026-12-30T04:46:55.867Z",
-  "bid": 3549.875,
-  "ask": 3550.405,
-  "active": [],
-  "reason": "Entry outside the intraday reach filter",
+  "quoteUTC": "2026-12-30T05:38:29.858Z",
+  "bid": 3566.495,
+  "ask": 3567.025,
+  "active": [
+    {
+      "strategyId": "S5",
+      "strategy": "ICT Sweep + FVG",
+      "t": 1798607700000,
+      "base": 1798604100000,
+      "entry": 3552.41,
+      "sl": 3543.95,
+      "tp": 3597.2,
+      "s": 1,
+      "cost": 0.6,
+      "risk": 9.060000000000036,
+      "expiry": 1798668000000,
+      "id": "S5-1798604100000-BUY",
+      "state": "Pending"
+    }
+  ],
+  "reason": "No untouched pending entries",
   "bias": "Bearish",
   "adr": 75.44770000000003,
-  "atr": 12.509214285714279
+  "atr": 12.061642857142845
 }
