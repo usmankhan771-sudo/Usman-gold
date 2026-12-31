@@ -1,9 +1,9 @@
 {
   "start": 1798671600000,
   "expiry": 1798754400000,
-  "quoteUTC": "2026-12-31T15:10:12.223Z",
-  "bid": 3587.675,
-  "ask": 3588.115,
+  "quoteUTC": "2026-12-31T15:53:12.250Z",
+  "bid": 3575.805,
+  "ask": 3576.335,
   "active": [],
   "reason": "No untouched pending entries",
   "bias": "Bearish",
